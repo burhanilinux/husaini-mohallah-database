@@ -4,6 +4,7 @@ import { getMuminAge, toXLS } from "../lib/utils.js";
 import { usePhotoUrl } from "../lib/usePhotoUrl.js";
 import { getPhotoUrl } from "../lib/storage.js";
 import { printHtml, printElements } from "../lib/printFrame.js";
+import { AiReportBox } from "../components/AiReportBox.jsx";
 
 var STORAGE="husaini_saved_reports_v1";
 var FIELD_OPTIONS=[
@@ -129,6 +130,8 @@ export function ReportBuilderPage(){
   var [template,setTemplate]=useState("detailed");
   var [columns,setColumns]=useState(DEFAULT_COLUMNS.slice());
   var [columnError,setColumnError]=useState("");
+  // Blank write-in columns (e.g. Signature) and a manual page-orientation override. Both apply to Print PDF.
+  var [extraCols,setExtraCols]=useState([]),[layout,setLayout]=useState("");
   // Keep the photo immediately next to ITS ID wherever both are selected.
   var shownColumns=useMemo(function(){if(columns.indexOf("photo")<0||columns.indexOf("its")<0)return columns;var rest=columns.filter(function(k){return k!=="photo";});rest.splice(rest.indexOf("its")+1,0,"photo");return rest;},[columns]);
   var sectors=useMemo(function(){return Array.from(new Set(data.map(function(m){return String(m.area_sector||"").trim();}).filter(Boolean))).sort();},[data]);
@@ -139,8 +142,8 @@ export function ReportBuilderPage(){
     if(hofOnly||template==="hof"){var type=String(source.HOF_FM_TYPE||source.hof_fm_type||m.HOF_FM_TYPE||m.hof_fm_type||"").toUpperCase();if(type!=="HOF"&&!(hofIts&&hofIts===its))return false;}if(hasPhone&&!String(m.phone||"").trim())return false;return true;
   });},[data,search,startAge,endAge,sector,gender,status,hofOnly,hasPhone,template]);
   var rowCtx=useMemo(function(){var c=data.slice();c._subSectors=ctx.subSectorsData||[];return c;},[data,ctx.subSectorsData]);
-  function filters(){return {search:search,startAge:startAge,endAge:endAge,sector:sector,gender:gender,status:status,hofOnly:hofOnly,hasPhone:hasPhone,template:template,columns:columns};}
-  function apply(f){setSearch(f.search||"");setStartAge(f.startAge||"");setEndAge(f.endAge||"");setSector(f.sector||"");setGender(f.gender||"");setStatus(f.status||"");setHofOnly(!!f.hofOnly);setHasPhone(!!f.hasPhone);setTemplate(f.template||"detailed");setColumns(normalizeColumns(f.columns));}
+  function filters(){return {search:search,startAge:startAge,endAge:endAge,sector:sector,gender:gender,status:status,hofOnly:hofOnly,hasPhone:hasPhone,template:template,columns:columns,extraCols:extraCols,layout:layout};}
+  function apply(f){setSearch(f.search||"");setStartAge(f.startAge||"");setEndAge(f.endAge||"");setSector(f.sector||"");setGender(f.gender||"");setStatus(f.status||"");setHofOnly(!!f.hofOnly);setHasPhone(!!f.hasPhone);setTemplate(f.template||"detailed");setColumns(normalizeColumns(f.columns));setExtraCols(Array.isArray(f.extraCols)?f.extraCols:[]);setLayout(f.layout==="portrait"||f.layout==="landscape"?f.layout:"");}
   function saveReport(){var name=savedName.trim();if(!name){alert("Enter a report name.");return;}var next=saved.filter(function(x){return x.name.toLowerCase()!==name.toLowerCase();});next.unshift({name:name,filters:filters(),updatedAt:new Date().toISOString()});next=next.slice(0,20);window.localStorage.setItem(STORAGE,JSON.stringify(next));setSaved(next);setSavedName("");}
   function removeReport(name){var next=saved.filter(function(x){return x.name!==name;});window.localStorage.setItem(STORAGE,JSON.stringify(next));setSaved(next);}
   function reset(){apply({});}
@@ -154,8 +157,8 @@ export function ReportBuilderPage(){
       try{photos=await Promise.all(rows.map(function(m){return m.photo_url?getPhotoUrl(m.photo_url):Promise.resolve(null);}));}
       catch(e){alert("Unable to prepare photos for the PDF. Please try again.");return;}
     }
-    var n=shownColumns.length;
-    var landscape=n>6;
+    var n=shownColumns.length+extraCols.length;
+    var landscape=layout==="landscape"?true:layout==="portrait"?false:n>6;
     var fontPx=n<=8?10:n<=14?8:n<=24?6.5:5.5;
     var title=template==="hof"?"HOF Names Directory":template==="compact"?"Compact Mumin Register":"Detailed Mumin Register";
     var filterBits=[];
@@ -166,7 +169,7 @@ export function ReportBuilderPage(){
     if(status)filterBits.push("Status: "+status);
     if(hofOnly)filterBits.push("HOF only");
     if(hasPhone)filterBits.push("Has phone");
-    var head=shownColumns.map(function(key){var col=REPORT_COLUMNS.find(function(x){return x.key===key;});return "<th>"+esc(col?col.label:key)+"</th>";}).join("");
+    var head=shownColumns.map(function(key){var col=REPORT_COLUMNS.find(function(x){return x.key===key;});return "<th>"+esc(col?col.label:key)+"</th>";}).join("")+extraCols.map(function(c){return "<th class='x'>"+esc(c)+"</th>";}).join("");
     var NO_SECTOR="No Sector Assigned";
     var groups={};
     rows.forEach(function(m,i){var k=String(m.area_sector||"").trim()||NO_SECTOR;(groups[k]=groups[k]||[]).push({m:m,i:i});});
@@ -178,12 +181,12 @@ export function ReportBuilderPage(){
     // One continuous section per sector (no forced page breaks, to save paper); serial numbers restart per sector.
     var sections=sectorKeys.map(function(k){
       var g=groups[k];
-      var trs=g.map(function(x,j){return "<tr><td class='sr'>"+(j+1)+"</td>"+shownColumns.map(function(key){return cellHtml(x.m,key,x.i);}).join("")+"</tr>";}).join("");
+      var trs=g.map(function(x,j){return "<tr><td class='sr'>"+(j+1)+"</td>"+shownColumns.map(function(key){return cellHtml(x.m,key,x.i);}).join("")+extraCols.map(function(){return "<td class='x'>&nbsp;</td>";}).join("")+"</tr>";}).join("");
       return "<section class='sec'><div class='sec-h'><span>Sector: "+esc(k)+"</span><span>"+g.length+" record"+(g.length===1?"":"s")+"</span></div><table><thead><tr><th>#</th>"+head+"</tr></thead><tbody>"+trs+"</tbody></table></section>";
     }).join("");
     var css="@page{size:A4 "+(landscape?"landscape":"portrait")+";margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}"+
       "h1{font-size:18px;margin:0 0 2px}.sub{font-size:11px;color:#555;margin-bottom:6px}.meta{display:flex;justify-content:space-between;gap:12px;border-top:2px solid #b08a2e;border-bottom:1px solid #bbb;padding:6px 0;margin-bottom:8px;font-size:10px;color:#333}"+
-      "table{width:100%;border-collapse:collapse;table-layout:auto;font-size:"+fontPx+"px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #aaa;padding:3px 4px;text-align:left;vertical-align:top;word-break:break-word}th{background:#eee;font-weight:700}td.sr{color:#666;text-align:right}.ph{width:9mm;height:11mm;object-fit:cover;border:1px solid #ccc;border-radius:2px;display:block}.ph.e{display:flex;align-items:center;justify-content:center;background:#f4f0e7;color:#9b7625;font-weight:700}"+
+      "table{width:100%;border-collapse:collapse;table-layout:auto;font-size:"+fontPx+"px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #aaa;padding:3px 4px;text-align:left;vertical-align:top;word-break:break-word}th{background:#eee;font-weight:700}td.sr{color:#666;text-align:right}th.x,td.x{min-width:24mm}td.x{height:9mm}.ph{width:9mm;height:11mm;object-fit:cover;border:1px solid #ccc;border-radius:2px;display:block}.ph.e{display:flex;align-items:center;justify-content:center;background:#f4f0e7;color:#9b7625;font-weight:700}"+
       ".sec{margin-bottom:10px}.sec-h{break-after:avoid;page-break-after:avoid;display:flex;justify-content:space-between;background:#f4f0e7;border:1px solid #b08a2e;border-left:4px solid #b08a2e;padding:5px 8px;margin:0 0 4px;font-size:12px;font-weight:700}"+
       ".foot{margin-top:8px;font-size:9px;color:#666;display:flex;justify-content:space-between}@media screen{body{padding:16px}.tip{margin:0 0 12px;padding:8px 10px;background:#f4f1e6;border:1px solid #d9cfa8;font-size:12px}}@media print{.tip{display:none}}";
     var doc="<!doctype html><html><head><meta charset='utf-8'><title>"+esc(title)+" — Husaini Mohallah</title><style>"+css+"</style></head><body>"+
@@ -200,6 +203,7 @@ export function ReportBuilderPage(){
   function toggleColumn(key){setColumnError("");setColumns(function(prev){if(prev.indexOf(key)>=0){if(prev.length===1){setColumnError("Select at least one column.");return prev;}return prev.filter(function(x){return x!==key;});}return prev.concat(key);});}
   return <div>
     <div className="page-hdr"><div className="page-title">Advanced Report Builder</div><div className="page-sub">Build, save and export filtered Mumin reports.</div></div>
+    <AiReportBox enabled={!!ctx.canEdit} sectors={sectors} fieldOptions={FIELD_OPTIONS} onApply={apply}/>
     <div className="card"><div className="advanced-search-filters">
       <input className="input" placeholder="Search name / ITS, or enter multiple ITS separated by commas (e.g. 20309520, 30336904, 30336905)" value={search} onChange={function(e){setSearch(e.target.value);}}/>
       <input className="input" type="number" min="0" placeholder="Start Age" value={startAge} onChange={function(e){setStartAge(e.target.value);}}/>
@@ -211,7 +215,7 @@ export function ReportBuilderPage(){
       <label><input type="checkbox" checked={hofOnly} onChange={function(e){setHofOnly(e.target.checked);}}/> HOF only</label><label><input type="checkbox" checked={hasPhone} onChange={function(e){setHasPhone(e.target.checked);}}/> Has phone</label>
       <button className="btn btn-ghost btn-sm" onClick={reset}>Reset Filters</button><button className="btn btn-primary btn-sm" onClick={exportExcel}>📊 Export Excel ({rows.length})</button><button className="btn btn-gold btn-sm no-print" onClick={printReport}>🖨 Print Report</button><button className="btn btn-gold btn-sm no-print" onClick={printPdf}>📄 Print PDF ({rows.length})</button>
     </div></div>
-    <div className="card" style={{marginTop:16}}><div className="card-hdr"><span className="card-title">Printable Report Layout</span></div><div style={{padding:14,display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}><label style={{display:"flex",gap:8,alignItems:"center"}}>Template <select className="input" value={template} onChange={function(e){setTemplate(e.target.value);}}><option value="detailed">Detailed Register</option><option value="compact">Compact Register</option><option value="hof">HOF Names Directory</option></select></label><span className="muted">Choose a layout, then use Print Report or Print PDF (choose “Save as PDF” in the print dialog).</span></div></div>
+    <div className="card" style={{marginTop:16}}><div className="card-hdr"><span className="card-title">Printable Report Layout</span></div><div style={{padding:14,display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}><label style={{display:"flex",gap:8,alignItems:"center"}}>Template <select className="input" value={template} onChange={function(e){setTemplate(e.target.value);}}><option value="detailed">Detailed Register</option><option value="compact">Compact Register</option><option value="hof">HOF Names Directory</option></select></label><label style={{display:"flex",gap:8,alignItems:"center"}}>Page <select className="input" value={layout} onChange={function(e){setLayout(e.target.value);}}><option value="">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>{extraCols.length>0&&<span className="muted">Blank PDF columns: <b>{extraCols.join(", ")}</b> <button className="btn btn-ghost btn-sm" onClick={function(){setExtraCols([]);}}>Clear</button></span>}<span className="muted">Choose a layout, then use Print Report or Print PDF (choose “Save as PDF” in the print dialog).</span></div></div>
     <div className="card" style={{marginTop:16}}><div className="card-hdr"><span className="card-title">Saved Reports</span><span style={{fontSize:11,color:"#6b7280"}}>{saved.length}/20</span></div>
       <div style={{padding:14,display:"flex",gap:8,flexWrap:"wrap"}}><input className="input" style={{maxWidth:320}} placeholder="Report name, e.g. Seniors - Sector A" value={savedName} onChange={function(e){setSavedName(e.target.value);}} onKeyDown={function(e){if(e.key==="Enter")saveReport();}}/><button className="btn btn-gold btn-sm" onClick={saveReport}>Save Current Report</button></div>
       {saved.length>0&&<div style={{padding:"0 14px 14px",display:"flex",gap:8,flexWrap:"wrap"}}>{saved.map(function(r){return <div key={r.name} style={{display:"flex",alignItems:"center",gap:6,border:"1px solid rgba(255,255,255,.08)",borderRadius:8,padding:"7px 9px"}}><button className="btn btn-ghost btn-sm" onClick={function(){apply(r.filters);}}>{r.name}</button><button className="btn btn-ghost btn-sm" title="Delete saved report" onClick={function(){removeReport(r.name);}}>×</button></div>;})}</div>}
