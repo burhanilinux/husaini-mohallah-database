@@ -28,6 +28,7 @@ import { MuminPreview } from "./modals/MuminPreview.jsx";
 import { Lightbox } from "./modals/Lightbox.jsx";
 const SurveyManagementPage = lazy(() => import("./pages/SurveyManagementPage.jsx").then((module) => ({ default: module.SurveyManagementPage })));
 const UmbPage = lazy(() => import("./pages/UmbPage.jsx").then((module) => ({ default: module.UmbPage })));
+const FmbPage = lazy(() => import("./pages/fmb/FmbPage.jsx"));
 
 function ActivePage() {
   var ctx = useAppContext();
@@ -45,6 +46,7 @@ function ActivePage() {
     case "vajebaat": return <VajebaatPage />;
     case "survey-management": return <SurveyManagementPage />;
     case "umb": return <UmbPage />;
+    case "fmb": return <FmbPage />;
     default: return <Dashboard />;
   }
 }
