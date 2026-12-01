@@ -1,7 +1,7 @@
 import { getToken } from '../../lib/supabase';
 
 // ADJUST to your mumin_data column names
-export var MUMIN = { name: 'full_name', its: 'its_no', sector: 'area_sector' };
+export var MUMIN = { name: 'name', its: 'its_number', sector: 'area_sector' };
 
 var BASE = import.meta.env.VITE_SUPABASE_URL + '/rest/v1/';
 var KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
