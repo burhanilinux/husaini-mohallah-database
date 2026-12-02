@@ -41,3 +41,16 @@ export function openPrint(html) {
   var blob = new Blob([html], { type: 'text/html' });
   window.open(URL.createObjectURL(blob), '_blank');
 }
+
+// Fetch every row (Supabase returns at most 1000 per request)
+export async function dbGetAll(path) {
+  var out = [], off = 0, size = 1000;
+  while (true) {
+    var sep = path.indexOf('?') >= 0 ? '&' : '?';
+    var page = await dbGet(path + sep + 'limit=' + size + '&offset=' + off);
+    out = out.concat(page);
+    if (page.length < size) break;
+    off += size;
+  }
+  return out;
+}

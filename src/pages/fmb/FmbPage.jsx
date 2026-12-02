@@ -5,6 +5,7 @@ import EnrollmentTab from './EnrollmentTab';
 import MenuTab from './MenuTab';
 import StopTab from './StopTab';
 import DailyTab from './DailyTab';
+import TakhmeenTab from './TakhmeenTab';
 
 var CSS = '' +
   '.fmb{font-family:Roboto,sans-serif;font-size:14px;max-width:1100px;margin:0 auto;padding:12px;color:#e6e9ef;color-scheme:dark}' +
@@ -61,7 +62,7 @@ function SetupTab() {
 function Inner() {
   var f = useFmb();
   var [tab, setTab] = useState('daily');
-  var tabs = [['daily', 'Daily & Delivery'], ['menu', 'Menu'], ['enroll', 'Enrollment'], ['stop', 'Stop Thali'], ['setup', 'Setup']];
+  var tabs = [['daily', 'Daily & Delivery'], ['menu', 'Menu'], ['enroll', 'Enrollment'], ['stop', 'Stop Thali'], ['takhmeen', 'Takhmeen'], ['setup', 'Setup']];
   return (
     <div className="fmb">
       <style>{CSS}</style>
@@ -75,6 +76,7 @@ function Inner() {
       {tab === 'menu' && <MenuTab />}
       {tab === 'enroll' && <EnrollmentTab />}
       {tab === 'stop' && <StopTab />}
+      {tab === 'takhmeen' && <TakhmeenTab />}
       {tab === 'setup' && <SetupTab />}
     </div>
   );
