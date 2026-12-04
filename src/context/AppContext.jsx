@@ -433,6 +433,12 @@ export function AppProvider({ children }) {
     setLoading(false);
   }
 
+  // Full source rows are intentionally fetched only when the Advanced Report Builder opens.
+  // Keep the normal application list slim to control Supabase egress.
+  async function loadReportMuminData() {
+    return sbGet("mumin_data", "select=*&deleted_at=is.null&order=id.asc");
+  }
+
   // Organisation Directory and Import History data is loaded only when a
   // reports screen is opened, not on every application start.
   async function loadReportReferenceData() {
@@ -527,8 +533,19 @@ export function AppProvider({ children }) {
         photo_url: photoUrl,
       };
       var savedResult = null;
-      if (modal.mode === "add") savedResult = await sbInsert("mumin_data", payload);
-      else await sbUpdate("mumin_data", form.id, payload);
+      if (modal.mode === "add") {
+        // Re-adding an ITS that is in Trash must restore its existing row rather
+        // than collide with the unique ITS index by inserting a duplicate.
+        var trashedRows = itsNumber
+          ? await sbGet("mumin_data", "its_number=eq." + encodeURIComponent(itsNumber) + "&deleted_at=not.is.null&select=id&limit=1")
+          : [];
+        if (trashedRows && trashedRows.length) {
+          await sbUpdate("mumin_data", trashedRows[0].id, Object.assign({}, payload, { deleted_at: null }));
+          savedResult = { id: trashedRows[0].id };
+        } else {
+          savedResult = await sbInsert("mumin_data", payload);
+        }
+      } else await sbUpdate("mumin_data", form.id, payload);
       var savedId = modal.mode === "add" ? (Array.isArray(savedResult) ? savedResult[0] && savedResult[0].id : savedResult && savedResult.id) : form.id;
       if (savedId) {
         var refreshedRows = await sbGet("mumin_data", "select=" + MUMIN_LIST_COLS + "&id=eq." + encodeURIComponent(savedId) + "&limit=1");
@@ -697,7 +714,7 @@ export function AppProvider({ children }) {
     // data
     muminData, filesData, attsData, sectorsData, subSectorsData, activityLog,
     organisationsData, membershipsData, importLogData,
-    usersData, setUsersData, loading, dbError, loadAll,
+    usersData, setUsersData, loading, dbError, loadAll, loadReportMuminData,
     // filters
     selYear, setSelYear, selUmoor, setSelUmoor, selSector, setSelSector,
     search, setSearch, expandedSector, setExpandedSector,
