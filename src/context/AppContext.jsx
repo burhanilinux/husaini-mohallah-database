@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import {
-  sbGet, sbInsert, sbUpdate, sbDelete, sbUpdateWhere, logActivity, uploadStorage,
+  sbGet, sbInsert, sbUpsert, sbUpdate, sbDelete, sbUpdateWhere, logActivity, uploadStorage,
 } from "../lib/supabase.js";
 import { useAuth } from "./AuthContext.jsx";
 import { UMOOR_TYPES, currentYear } from "../lib/constants.js";
@@ -410,13 +410,23 @@ export function AppProvider({ children }) {
         if (m.its_id !== null && m.its_id !== undefined) knownIds[String(m.its_id)] = true;
         if (m.its_number) knownNumbers[String(m.its_number).trim()] = true;
       });
-      var pending = [], skippedMumin = 0, failedMumin = 0;
+      var subSectorRows = await sbGet("sub_sectors", "select=id");
+      var validSubSectorIds = {};
+      (subSectorRows || []).forEach(function (row) { validSubSectorIds[String(row.id)] = true; });
+      var pending = [], spouseLinks = [], skippedMumin = 0, failedMumin = 0;
       memberRows.forEach(function (source) {
         var m = Object.assign({}, source);
         var number = String(m.its_number || "").trim();
         var itsId = m.its_id !== null && m.its_id !== undefined ? String(m.its_id) : (/^\d+$/.test(number) ? number : "");
         if (!itsId || !number) { failedMumin++; return; }
         if (knownIds[itsId] || knownNumbers[number]) { skippedMumin++; return; }
+        if (m.spouse_its_id !== null && m.spouse_its_id !== undefined) {
+          spouseLinks.push({ its_id: Number(itsId), spouse_its_id: Number(m.spouse_its_id) });
+        }
+        // Defer spouse links until all members exist so self-contained backups
+        // restore both directions without violating the spouse foreign key.
+        m.spouse_its_id = null;
+        if (m.sub_sector_id && !validSubSectorIds[String(m.sub_sector_id)]) m.sub_sector_id = null;
         delete m.id; // database generates a new internal PK; ITS identity stays intact
         m.its_id = Number(itsId);
         m.its_number = number;
@@ -439,6 +449,22 @@ export function AppProvider({ children }) {
             catch (_rowError) { failedMumin++; }
           }
         }
+      }
+
+      // Apply spouse links only when both identities now exist. Use a narrow
+      // upsert payload so no other member fields are overwritten.
+      var spouseFailed = 0;
+      if (spouseLinks.length) {
+        try {
+          var restoredIdentities = await sbGet("mumin_data", "select=its_id");
+          var restoredSet = {};
+          (restoredIdentities || []).forEach(function (m) { restoredSet[String(m.its_id)] = true; });
+          var validSpouseLinks = spouseLinks.filter(function (link) {
+            return restoredSet[String(link.its_id)] && restoredSet[String(link.spouse_its_id)];
+          });
+          spouseFailed = spouseLinks.length - validSpouseLinks.length;
+          if (validSpouseLinks.length) await sbUpsert("mumin_data", validSpouseLinks, "its_id", true);
+        } catch (_spouseError) { spouseFailed = spouseLinks.length; }
       }
 
       // File-number identity is the safest available natural key for Umoor
