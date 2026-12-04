@@ -118,7 +118,7 @@ export function ReportsPage() {
           var rows = [];
           organisationsData.forEach(function (org) {
             membershipsData.filter(function (mo) { return Number(mo.org_id) === Number(org.org_id); }).forEach(function (mo) {
-              var person = muminData.find(function (m) { return Number(m.id) === Number(mo.mumin_id); });
+              var person = muminData.find(function (m) { return Number(m.its_id) === Number(mo.its_id); });
               rows.push({ org: org.name, person: person ? person.name : "Unknown", its: person ? person.its_number : "—", role: mo.role || "—" });
             });
           });
