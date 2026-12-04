@@ -63,7 +63,7 @@ export function UsersPage() {
                 {"INSERT INTO user_roles (user_id, role)"}<br />
                 {"SELECT id, 'editor' FROM auth.users"}<br />
                 {"WHERE email = 'user@example.com'"}<br />
-                {"ON CONFLICT (user_id) DO UPDATE SET role = 'editor';"}
+                {"ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role;"}
               </div>
               <div style={{ marginTop: 10, fontSize: 11, color: "#6b7280" }}>
                 Replace <code style={{ color: "#c9a84c" }}>'editor'</code> with <code style={{ color: "#c9a84c" }}>'admin'</code>, <code style={{ color: "#c9a84c" }}>'editor'</code>, or <code style={{ color: "#c9a84c" }}>'viewer'</code>
