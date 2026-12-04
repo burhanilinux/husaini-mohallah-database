@@ -339,28 +339,16 @@ export async function syncMuminExcel(rows, meta, progress) {
     if (newOrgs.length) await sbUpsert("organisations", newOrgs, "name");
     organisations = organisations.concat(newOrgs);
 
-    // mumineen_organisations references mumin_data.id (mumin_id), not its_id —
-    // resolve each ITS number to its internal row id before linking.
-    var allIts = [];
-    orgEntries.forEach(function (o) { Object.keys(o.roleByIts).forEach(function (its) { allIts.push(Number(its)); }); });
-    var idByIts = {};
-    for (var op = 0; op < allIts.length; op += 500) {
-      var chunk = allIts.slice(op, op + 500);
-      if (!chunk.length) continue;
-      var foundRows = await sbGet("mumin_data", "its_id=in.(" + chunk.join(",") + ")&select=id,its_id");
-      (foundRows || []).forEach(function (m) { idByIts[Number(m.its_id)] = Number(m.id); });
-    }
-
+    // The live schema links memberships directly by ITS identity:
+    // mumineen_organisations(its_id, org_id) -> mumin_data(its_id).
     var memberships = [];
     orgEntries.forEach(function (o) {
       var orgId = orgByName[o.name];
       Object.keys(o.roleByIts).forEach(function (its) {
-        var muminId = idByIts[Number(its)];
-        if (!muminId) return; // ITS not resolvable — skip this link rather than fail the whole sync
-        memberships.push({ mumin_id: muminId, org_id: orgId, role: o.roleByIts[its] || null });
+        memberships.push({ its_id: Number(its), org_id: orgId, role: o.roleByIts[its] || null });
       });
     });
-    if (memberships.length) await chunksUpsert("mumineen_organisations", memberships, "mumin_id,org_id", 300);
+    if (memberships.length) await chunksUpsert("mumineen_organisations", memberships, "its_id,org_id", 300);
 
     result.organisations = orgEntries.length;
     result.memberships = memberships.length;
