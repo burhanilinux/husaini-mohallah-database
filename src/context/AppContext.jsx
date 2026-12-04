@@ -332,69 +332,140 @@ export function AppProvider({ children }) {
   }
 
   // ── Backup / Restore ───────────────────────────────────────────
-  function downloadFullBackup() {
-    var backup = {
-      backup_date: new Date().toISOString(),
-      mumin_data: muminData,
-      umoor_files: filesData,
-      attachments: attsData,
-      sectors: sectorsData,
-      sub_sectors: subSectorsData,
-    };
-    var json = JSON.stringify(backup, null, 2);
-    var fname = "husaini-mohallah-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-    downloadBlob(json, fname, "application/json");
-    logActivity("backup", "system", "Full data backup", getUserEmail());
-    showToast("Backup downloaded — " + muminData.length + " members, " + filesData.length + " files");
+  // Snapshot every app-owned public data table. File bytes in Supabase Storage
+  // are not embedded; their database metadata and paths are preserved.
+  var BACKUP_TABLES = [
+    "mumin_data", "umoor_files", "attachments", "sectors", "sub_sectors",
+    "families", "organisations", "mumineen_organisations", "import_log",
+    "record_notes", "activity_log", "surveys", "survey_questions",
+    "survey_assignments", "survey_responses", "survey_visits",
+    "mohallah_survey_families", "reception_visits", "vajebaat_entries",
+    "umb_document_types", "umb_documents",
+    "fmb_thali_type", "fmb_dish", "fmb_dish_quantity", "fmb_distributor",
+    "fmb_distributor_sector", "fmb_enrollment", "fmb_enrollment_history",
+    "fmb_menu", "fmb_menu_dish", "fmb_stop_request", "fmb_delivery",
+    "fmb_takhmeen_year", "fmb_takhmeen", "fmb_receipt",
+    "invitees", "rsvps", "rsvp_audit_log", "wedding_rsvp_families"
+  ];
+
+  async function downloadFullBackup() {
+    setRestoring(true);
+    try {
+      var tables = {}, unavailable = [];
+      // Sequential table reads avoid a burst of simultaneous egress-heavy requests.
+      for (var i = 0; i < BACKUP_TABLES.length; i++) {
+        var table = BACKUP_TABLES[i];
+        try {
+          tables[table] = await sbGet(table, "select=*");
+        } catch (e) {
+          unavailable.push({ table: table, reason: e.message || String(e) });
+        }
+      }
+      var backup = {
+        format: "husaini-mohallah-database-backup",
+        format_version: 2,
+        backup_date: new Date().toISOString(),
+        backup_scope: "Public application database rows; uploaded file contents are not embedded.",
+        tables: tables,
+        unavailable_tables: unavailable,
+        // Legacy keys keep older restore tooling compatible while preserving
+        // the complete identity/source payload in the versioned table snapshot.
+        mumin_data: tables.mumin_data || [],
+        umoor_files: tables.umoor_files || []
+      };
+      var json = JSON.stringify(backup, null, 2);
+      var fname = "husaini-mohallah-database-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      downloadBlob(json, fname, "application/json");
+      await logActivity("backup", "system", "Database snapshot", getUserEmail());
+      var rowCount = Object.keys(tables).reduce(function (sum, key) { return sum + (tables[key] || []).length; }, 0);
+      showToast("Database snapshot downloaded: " + rowCount + " rows across " + Object.keys(tables).length + " tables" + (unavailable.length ? " (" + unavailable.length + " unavailable)" : ""));
+    } catch (e) {
+      showToast("Backup failed: " + (e.message || String(e)), "error");
+    } finally {
+      setRestoring(false);
+    }
   }
 
   async function restoreFromBackup(file) {
-    var reader = new FileReader();
-    reader.onload = async function (e) {
-      try {
-        var backup = JSON.parse(e.target.result);
-        if (!backup.mumin_data && !backup.umoor_files) {
-          showToast("Invalid backup file format", "error"); return;
-        }
-        if (!window.confirm("This will ADD all records from the backup as new entries. Continue?")) return;
-        setRestoring(true);
-        var addedMumin = 0, addedFiles = 0;
-        if (backup.mumin_data) {
-          for (var i = 0; i < backup.mumin_data.length; i++) {
-            var m = backup.mumin_data[i];
-            try {
-              await sbInsert("mumin_data", {
-                its_number: m.its_number || "", name: m.name || "", dob: m.dob || null,
-                age: m.age || null, gender: m.gender || "Male", phone: m.phone || "",
-                email: m.email || "", address: m.address || "", status: m.status || "Active",
-                photo_url: m.photo_url || null,
-              });
-              addedMumin++;
-            } catch (err) {}
-          }
-        }
-        if (backup.umoor_files) {
-          for (var j = 0; j < backup.umoor_files.length; j++) {
-            var f = backup.umoor_files[j];
-            try {
-              await sbInsert("umoor_files", {
-                file_no: f.file_no || "", umoor_type: f.umoor_type || "", year: f.year || currentYear,
-                title: f.title || "", description: f.description || "", status: f.status || "Active",
-                date: f.date || "", due_date: f.due_date || null,
-              });
-              addedFiles++;
-            } catch (err) {}
-          }
-        }
-        await logActivity("restore_backup", "system", addedMumin + " members, " + addedFiles + " files", getUserEmail());
-        showToast("Restored " + addedMumin + " members and " + addedFiles + " files");
-        await loadAll({ mumin: true, files: true, activity: true });
-      } catch (err) {
-        showToast("Error reading backup file: " + err.message, "error");
+    if (!file) return;
+    setRestoring(true);
+    try {
+      var backup = JSON.parse(await file.text());
+      if (!backup || (!backup.mumin_data && !(backup.tables && backup.tables.mumin_data))) {
+        throw new Error("This is not a valid Husaini Mohallah backup.");
       }
+      var memberRows = backup.tables && Array.isArray(backup.tables.mumin_data)
+        ? backup.tables.mumin_data : (backup.mumin_data || []);
+      var fileRows = backup.tables && Array.isArray(backup.tables.umoor_files)
+        ? backup.tables.umoor_files : (backup.umoor_files || []);
+      if (!window.confirm("Safe restore will ADD missing Mumin identities and Umoor files only. Existing records will not be overwritten or deleted. Related module rows and uploaded file contents are retained in the snapshot but are not auto-restored. Continue?")) return;
+
+      // Read only identity keys first. Never restore a Mumin without its ITS
+      // identity, and never insert a duplicate against either unique ITS field.
+      var existing = await sbGet("mumin_data", "select=its_id,its_number");
+      var knownIds = {}, knownNumbers = {};
+      (existing || []).forEach(function (m) {
+        if (m.its_id !== null && m.its_id !== undefined) knownIds[String(m.its_id)] = true;
+        if (m.its_number) knownNumbers[String(m.its_number).trim()] = true;
+      });
+      var pending = [], skippedMumin = 0, failedMumin = 0;
+      memberRows.forEach(function (source) {
+        var m = Object.assign({}, source);
+        var number = String(m.its_number || "").trim();
+        var itsId = m.its_id !== null && m.its_id !== undefined ? String(m.its_id) : (/^\d+$/.test(number) ? number : "");
+        if (!itsId || !number) { failedMumin++; return; }
+        if (knownIds[itsId] || knownNumbers[number]) { skippedMumin++; return; }
+        delete m.id; // database generates a new internal PK; ITS identity stays intact
+        m.its_id = Number(itsId);
+        m.its_number = number;
+        pending.push(m);
+        knownIds[itsId] = true;
+        knownNumbers[number] = true;
+      });
+
+      var addedMumin = 0;
+      for (var p = 0; p < pending.length; p += 100) {
+        var batch = pending.slice(p, p + 100);
+        try {
+          await sbInsert("mumin_data", batch);
+          addedMumin += batch.length;
+        } catch (_batchError) {
+          // Isolate bad rows so one malformed legacy record does not discard
+          // the rest of a valid backup batch.
+          for (var b = 0; b < batch.length; b++) {
+            try { await sbInsert("mumin_data", batch[b]); addedMumin++; }
+            catch (_rowError) { failedMumin++; }
+          }
+        }
+      }
+
+      // File-number identity is the safest available natural key for Umoor
+      // records; skip any already present and omit the old internal row id.
+      var existingFiles = await sbGet("umoor_files", "select=file_no");
+      var knownFileNos = {};
+      (existingFiles || []).forEach(function (f) { if (f.file_no) knownFileNos[String(f.file_no).trim()] = true; });
+      var addedFiles = 0, skippedFiles = 0, failedFiles = 0;
+      for (var j = 0; j < fileRows.length; j++) {
+        var sourceFile = Object.assign({}, fileRows[j]);
+        var fileNo = String(sourceFile.file_no || "").trim();
+        if (!fileNo) { failedFiles++; continue; }
+        if (knownFileNos[fileNo]) { skippedFiles++; continue; }
+        delete sourceFile.id;
+        try {
+          await sbInsert("umoor_files", sourceFile);
+          knownFileNos[fileNo] = true;
+          addedFiles++;
+        } catch (_fileError) { failedFiles++; }
+      }
+
+      await logActivity("restore_backup", "system", addedMumin + " Mumin, " + addedFiles + " Umoor files", getUserEmail());
+      await loadAll();
+      showToast("Restore complete: added " + addedMumin + " Mumin and " + addedFiles + " files; skipped " + (skippedMumin + skippedFiles) + " existing; failed " + (failedMumin + failedFiles) + ". Other module rows remain in the snapshot for separate migration.");
+    } catch (e) {
+      showToast("Restore failed: " + (e.message || String(e)), "error");
+    } finally {
       setRestoring(false);
-    };
-    reader.readAsText(file);
+    }
   }
 
   // ── Load everything from Supabase ─────────────────────────────
