@@ -5,7 +5,7 @@ export const SOURCE_COLUMNS = [
   "ITS_ID", "HOF_FM_TYPE", "HOF_ID", "Family_ID", "Father_ITS_ID", "Mother_ITS_ID", "Spouse_ITS_ID",
   "TanzeemFile_No", "Full_Name", "Full_Name_Arabic", "First_Prefix", "Prefix_Year", "First_Name",
   "Father_Prefix", "Father_Name", "Father_Surname", "Husband_Prefix", "Husband_Name", "Surname", "Age",
-  "Hijri_Age", "Gender", "Misaq", "Marital_Status", "Blood_Group", "Warakatul_Tarkhis", "Date_Of_Nikah",
+  "Hijri_Age", "Date_Of_Birth", "Gender", "Misaq", "Marital_Status", "Blood_Group", "Warakatul_Tarkhis", "Date_Of_Nikah",
   "Date_Of_Nikah_Hijri", "Mobile", "Email", "WhatsApp_No", "Title", "Category", "Idara", "Organisation",
   "Organisation_CSV", "Vatan", "Nationality", "Jamaat", "Jamiaat", "Qualification", "Languages", "Hunars",
   "Occupation", "Sub_Occupation", "Sub_Occupation2", "Quran_Sanad", "Qadambosi_Sharaf", "Raudat_Tahera_Ziyarat",
@@ -66,7 +66,7 @@ function buildPayload(row, subSectorIdByKey) {
     address: text(row.Address), area_sector: sector, sub_sector_id: subSectorIdByKey[subKey] || null,
     status: text(row.Inactive_Status) ? "Inactive" : "Active", source_data: row,
     age: intOrNullAllowZero(row.Age),
-    dob: text(row.Date_Of_Birth) || null,
+    dob: text(row.Date_Of_Birth) || undefined,
     family_id: intOrNull(row.Family_ID),
     ashara_mubaraka: intOrNullAllowZero(row.Ashara_Mubaraka),
     occupation: text(row.Occupation) || null,
@@ -92,6 +92,8 @@ function buildPayload(row, subSectorIdByKey) {
     warakatul_tarkhis: text(row.Warakatul_Tarkhis) || null,
     last_scanned_event: text(row.Last_Scanned_Event) || null,
     last_scanned_place: text(row.Last_Scanned_Place) || null,
+    // Upserting a trashed ITS restores the existing row instead of leaving it hidden.
+    deleted_at: null,
   };
 }
 
@@ -279,7 +281,7 @@ export async function syncMuminExcel(rows, meta, progress) {
     (found || []).forEach(function (m) { existingInchargeIds[Number(m.its_id)] = true; });
   }
 
-  // ── Masool (sector incharge): Excel always wins ─────────────────
+  // ── Masool (sector incharge): only fill unassigned app values ────
   report("Linking sector incharges", 0, source.length);
   var sectorInchargeByName = {};
   source.forEach(function (r) {
@@ -292,12 +294,16 @@ export async function syncMuminExcel(rows, meta, progress) {
   await Promise.all(Object.keys(sectorInchargeByName).map(async function (sector) {
     var data = sectorInchargeByName[sector], id = sectorIdByName[sector]; if (!id) return;
     var patch = {};
-    if (data.its) { patch.incharge_its_id = data.its; patch.masool_its = String(data.its); }
-    if (data.name) patch.masool_name = data.name;
+    var currentSector = sectors.find(function (s) { return Number(s.id) === Number(id); }) || {};
+    var hasMasool = !!(text(currentSector.masool_its) || text(currentSector.masool_name) || currentSector.incharge_its_id);
+    if (!hasMasool) {
+      if (data.its) { patch.incharge_its_id = data.its; patch.masool_its = String(data.its); }
+      if (data.name) patch.masool_name = data.name;
+    }
     if (Object.keys(patch).length) await sbUpdateWhere("sectors", "id=eq." + encodeURIComponent(id), patch);
   }));
 
-  // ── Musaid (sub-sector incharge): Excel always wins ─────────────
+  // ── Musaid (sub-sector incharge): only fill unassigned app values ─
   report("Linking sub-sector incharges", 0, source.length);
   var subInchargeByKey = {};
   source.forEach(function (r) {
@@ -310,8 +316,12 @@ export async function syncMuminExcel(rows, meta, progress) {
   await Promise.all(Object.keys(subInchargeByKey).map(async function (key) {
     var id = subSectorIdByKey[key]; if (!id) return;
     var data = subInchargeByKey[key], patch = {};
-    if (data.its) { patch.incharge_its_id = data.its; patch.musaid_its = String(data.its); }
-    if (data.name) patch.musaid_name = data.name;
+    var currentSub = subSectors.find(function (s) { return Number(s.id) === Number(id); }) || {};
+    var hasMusaid = !!(text(currentSub.musaid_its) || text(currentSub.musaid_name) || currentSub.incharge_its_id);
+    if (!hasMusaid) {
+      if (data.its) { patch.incharge_its_id = data.its; patch.musaid_its = String(data.its); }
+      if (data.name) patch.musaid_name = data.name;
+    }
     if (Object.keys(patch).length) await sbUpdateWhere("sub_sectors", "id=eq." + encodeURIComponent(id), patch);
   }));
 
