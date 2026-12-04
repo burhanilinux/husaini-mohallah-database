@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { getSession, sbGet, sbGetUser, sbSignIn, sbSignOut, refreshSession } from "../lib/supabase.js";
+import { clearPhotoUrlCache } from "../lib/storage.js";
 
 const AuthContext = createContext(null);
 
@@ -70,6 +71,7 @@ export function AuthProvider({ children }) {
 
   useEffect(function () {
     function onExpired() {
+      clearPhotoUrlCache();
       setSession(null); setUser(null); setUserRole("viewer");
     }
     window.addEventListener("hm-auth-expired", onExpired);
@@ -87,6 +89,7 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     await sbSignOut(session && session.access_token);
+    clearPhotoUrlCache();
     setSession(null); setUser(null); setUserRole("viewer");
   }
 
