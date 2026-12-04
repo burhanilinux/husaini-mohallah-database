@@ -15,7 +15,7 @@ export function Outstanding() {
   var [q, setQ] = useState('');
 
   useEffect(function () {
-    dbGetAll('fmb_takhmeen_balance?order=name').then(setRows).catch(function (e) { f.setMsg(e.message); });
+    dbGetAll('fmb_takhmeen_balance?order=name,id').then(setRows).catch(function (e) { f.setMsg(e.message); });
   }, []);
 
   var labels = [], byYear = {};

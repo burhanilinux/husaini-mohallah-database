@@ -58,18 +58,52 @@ export default function MenuTab() {
           [{ menu_date: dates[di], khidmat_by_name: kName || null, khidmat_by_its: kIts || null, notes: notes || null }],
           'return=representation,resolution=merge-duplicates');
         var menuId = menu[0].id;
-        await dbDelete('fmb_menu_dish?menu_id=eq.' + menuId);
-        var md = await dbPost('fmb_menu_dish', list.map(function (i, idx) {
-          return { menu_id: menuId, dish_id: dishMap[i.name.trim().toLowerCase()], sort_order: idx, khidmat_by_name: i.khidmat || null };
-        }));
+        // Stage the replacement before removing the current menu. If any insert
+        // fails, the old menu remains intact and only the staged rows are cleaned.
+        var oldRows = await dbGet('fmb_menu_dish?menu_id=eq.' + menuId + '&select=id,quantities:fmb_dish_quantity(thali_type_id,quantity)');
+        var oldQuantitiesRemoved = false;
+        var md = [];
         var qrows = [];
-        md.forEach(function (row, idx) {
-          f.types.forEach(function (t) {
-            var v = list[idx].q[t.id];
-            qrows.push({ menu_dish_id: row.id, thali_type_id: t.id, quantity: v === undefined || v === '' ? 1 : Number(v) });
+        try {
+          md = await dbPost('fmb_menu_dish', list.map(function (i, idx) {
+            return { menu_id: menuId, dish_id: dishMap[i.name.trim().toLowerCase()], sort_order: idx, khidmat_by_name: i.khidmat || null };
+          }));
+          md.forEach(function (row, idx) {
+            f.types.forEach(function (t) {
+              var v = list[idx].q[t.id];
+              qrows.push({ menu_dish_id: row.id, thali_type_id: t.id, quantity: v === undefined || v === '' ? 1 : Number(v) });
+            });
           });
-        });
-        if (qrows.length) await dbPost('fmb_dish_quantity', qrows, 'return=minimal');
+          if (qrows.length) await dbPost('fmb_dish_quantity', qrows, 'return=minimal');
+
+          // Delete dependent quantity rows explicitly; the FK does not cascade.
+          var oldIds = (oldRows || []).map(function (row) { return row.id; });
+          if (oldIds.length) {
+            await dbDelete('fmb_dish_quantity?menu_dish_id=in.(' + oldIds.join(',') + ')');
+            oldQuantitiesRemoved = true;
+            await dbDelete('fmb_menu_dish?id=in.(' + oldIds.join(',') + ')');
+          }
+        } catch (replaceError) {
+          // Best-effort rollback of staged rows; never delete the previous menu
+          // until both replacement inserts have succeeded.
+          var newIds = (md || []).map(function (row) { return row.id; });
+          if (oldQuantitiesRemoved && oldRows && oldRows.length) {
+            var restoreRows = [];
+            oldRows.forEach(function (oldRow) {
+              (oldRow.quantities || []).forEach(function (q) {
+                restoreRows.push({ menu_dish_id: oldRow.id, thali_type_id: q.thali_type_id, quantity: q.quantity });
+              });
+            });
+            if (restoreRows.length) {
+              try { await dbPost('fmb_dish_quantity', restoreRows, 'return=minimal'); } catch (_restoreError) {}
+            }
+          }
+          if (newIds.length) {
+            try { await dbDelete('fmb_dish_quantity?menu_dish_id=in.(' + newIds.join(',') + ')'); } catch (_cleanupQuantityError) {}
+            try { await dbDelete('fmb_menu_dish?id=in.(' + newIds.join(',') + ')'); } catch (_cleanupDishError) {}
+          }
+          throw replaceError;
+        }
       }
       f.setMsg('Saved menu for ' + dates.length + ' day(s)');
       setItems([{ name: '', khidmat: '', q: {} }]);

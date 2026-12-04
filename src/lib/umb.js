@@ -120,9 +120,24 @@ export async function uploadDocument(opts) {
 
 // ── Delete: row first (so nothing visible points at a missing file), then the file ──
 export async function deleteDocument(doc, person, typeName, userEmail) {
+  var response = await storageFetch("object/" + UMB_BUCKET + "/" + encodePath(doc.storage_path), { method: "DELETE" });
+  if (!response.ok && response.status !== 404) throw new Error("Could not remove the stored file (" + response.status + "). The document record was kept.");
   await sbDelete("umb_documents", doc.id);
-  try { await storageFetch("object/" + UMB_BUCKET + "/" + encodePath(doc.storage_path), { method: "DELETE" }); } catch (_e) {}
   await logActivity("delete", "umb_document", ((person && person.name) || "") + " — " + (typeName || "document"), userEmail);
+}
+
+// Permanent member deletion must remove private storage objects before the
+// cascading database delete removes their umb_documents metadata rows.
+export async function deleteDocumentsForMumin(muminId, personName, userEmail) {
+  var docs = await sbGet("umb_documents", "mumin_id=eq." + encodeURIComponent(muminId) + "&select=id,storage_path");
+  for (var i = 0; i < (docs || []).length; i++) {
+    var doc = docs[i];
+    var response = await storageFetch("object/" + UMB_BUCKET + "/" + encodePath(doc.storage_path), { method: "DELETE" });
+    if (!response.ok && response.status !== 404) {
+      throw new Error("Could not delete UMB file " + doc.storage_path + " (" + response.status + "). Member was not permanently deleted.");
+    }
+  }
+  return (docs || []).length;
 }
 
 // ── Signed URLs ──────────────────────────────────────────────────

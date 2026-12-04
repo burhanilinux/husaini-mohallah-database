@@ -5,7 +5,7 @@ export const SOURCE_COLUMNS = [
   "ITS_ID", "HOF_FM_TYPE", "HOF_ID", "Family_ID", "Father_ITS_ID", "Mother_ITS_ID", "Spouse_ITS_ID",
   "TanzeemFile_No", "Full_Name", "Full_Name_Arabic", "First_Prefix", "Prefix_Year", "First_Name",
   "Father_Prefix", "Father_Name", "Father_Surname", "Husband_Prefix", "Husband_Name", "Surname", "Age",
-  "Hijri_Age", "Gender", "Misaq", "Marital_Status", "Blood_Group", "Warakatul_Tarkhis", "Date_Of_Nikah",
+  "Hijri_Age", "Date_Of_Birth", "Gender", "Misaq", "Marital_Status", "Blood_Group", "Warakatul_Tarkhis", "Date_Of_Nikah",
   "Date_Of_Nikah_Hijri", "Mobile", "Email", "WhatsApp_No", "Title", "Category", "Idara", "Organisation",
   "Organisation_CSV", "Vatan", "Nationality", "Jamaat", "Jamiaat", "Qualification", "Languages", "Hunars",
   "Occupation", "Sub_Occupation", "Sub_Occupation2", "Quran_Sanad", "Qadambosi_Sharaf", "Raudat_Tahera_Ziyarat",
@@ -58,15 +58,18 @@ function incharge(row, prefix) {
 // blanks become NULL / empty. photo_url and sabil_no are deliberately never
 // included, so app-side profile photos and Sabil numbers are never touched.
 // spouse_its_id is also excluded here and linked in a second pass.
-function buildPayload(row, subSectorIdByKey) {
+function buildPayload(row, subSectorIdByKey, existingDobByIts) {
   var its = intOrNull(row.ITS_ID), sector = text(row.Sector), sub = text(row.Sub_Sector), subKey = sector + "\u0000" + sub;
+  // A blank DOB in an Excel export must not erase a DOB already stored in the app.
+  // Always include the dob key so every row in a bulk upsert has the same shape.
+  var dob = text(row.Date_Of_Birth) || (existingDobByIts && existingDobByIts[its]) || null;
   return {
     its_id: its, its_number: its === null ? "" : String(its), name: text(row.Full_Name),
     gender: text(row.Gender) || "Male", phone: text(row.Mobile), email: text(row.Email),
     address: text(row.Address), area_sector: sector, sub_sector_id: subSectorIdByKey[subKey] || null,
     status: text(row.Inactive_Status) ? "Inactive" : "Active", source_data: row,
     age: intOrNullAllowZero(row.Age),
-    dob: text(row.Date_Of_Birth) || null,
+    dob: dob,
     family_id: intOrNull(row.Family_ID),
     ashara_mubaraka: intOrNullAllowZero(row.Ashara_Mubaraka),
     occupation: text(row.Occupation) || null,
@@ -92,6 +95,8 @@ function buildPayload(row, subSectorIdByKey) {
     warakatul_tarkhis: text(row.Warakatul_Tarkhis) || null,
     last_scanned_event: text(row.Last_Scanned_Event) || null,
     last_scanned_place: text(row.Last_Scanned_Place) || null,
+    // Upserting a trashed ITS restores the existing row instead of leaving it hidden.
+    deleted_at: null,
   };
 }
 
@@ -181,7 +186,15 @@ export async function syncMuminExcel(rows, meta, progress) {
 
   // ── Mumin records: Excel overwrites everything except photo_url / sabil_no ──
   report("Synchronizing Mumin records", 0, source.length);
-  var muminRows = source.map(function (r) { return buildPayload(r, subSectorIdByKey); });
+  var existingDobByIts = {};
+  var sourceItsIds = source.map(function (r) { return intOrNull(r.ITS_ID); });
+  for (var dp = 0; dp < sourceItsIds.length; dp += 500) {
+    var dobRows = await sbGet("mumin_data", "its_id=in.(" + sourceItsIds.slice(dp, dp + 500).join(",") + ")&select=its_id,dob");
+    (dobRows || []).forEach(function (m) {
+      if (m.dob) existingDobByIts[Number(m.its_id)] = m.dob;
+    });
+  }
+  var muminRows = source.map(function (r) { return buildPayload(r, subSectorIdByKey, existingDobByIts); });
   await chunksUpsert("mumin_data", muminRows, "its_id", 200);
 
   // Second pass: spouse links are written only after every member exists, so the
@@ -279,7 +292,7 @@ export async function syncMuminExcel(rows, meta, progress) {
     (found || []).forEach(function (m) { existingInchargeIds[Number(m.its_id)] = true; });
   }
 
-  // ── Masool (sector incharge): Excel always wins ─────────────────
+  // ── Masool (sector incharge): only fill unassigned app values ────
   report("Linking sector incharges", 0, source.length);
   var sectorInchargeByName = {};
   source.forEach(function (r) {
@@ -292,12 +305,16 @@ export async function syncMuminExcel(rows, meta, progress) {
   await Promise.all(Object.keys(sectorInchargeByName).map(async function (sector) {
     var data = sectorInchargeByName[sector], id = sectorIdByName[sector]; if (!id) return;
     var patch = {};
-    if (data.its) { patch.incharge_its_id = data.its; patch.masool_its = String(data.its); }
-    if (data.name) patch.masool_name = data.name;
+    var currentSector = sectors.find(function (s) { return Number(s.id) === Number(id); }) || {};
+    var hasMasool = !!(text(currentSector.masool_its) || text(currentSector.masool_name) || currentSector.incharge_its_id);
+    if (!hasMasool) {
+      if (data.its) { patch.incharge_its_id = data.its; patch.masool_its = String(data.its); }
+      if (data.name) patch.masool_name = data.name;
+    }
     if (Object.keys(patch).length) await sbUpdateWhere("sectors", "id=eq." + encodeURIComponent(id), patch);
   }));
 
-  // ── Musaid (sub-sector incharge): Excel always wins ─────────────
+  // ── Musaid (sub-sector incharge): only fill unassigned app values ─
   report("Linking sub-sector incharges", 0, source.length);
   var subInchargeByKey = {};
   source.forEach(function (r) {
@@ -310,8 +327,12 @@ export async function syncMuminExcel(rows, meta, progress) {
   await Promise.all(Object.keys(subInchargeByKey).map(async function (key) {
     var id = subSectorIdByKey[key]; if (!id) return;
     var data = subInchargeByKey[key], patch = {};
-    if (data.its) { patch.incharge_its_id = data.its; patch.musaid_its = String(data.its); }
-    if (data.name) patch.musaid_name = data.name;
+    var currentSub = subSectors.find(function (s) { return Number(s.id) === Number(id); }) || {};
+    var hasMusaid = !!(text(currentSub.musaid_its) || text(currentSub.musaid_name) || currentSub.incharge_its_id);
+    if (!hasMusaid) {
+      if (data.its) { patch.incharge_its_id = data.its; patch.musaid_its = String(data.its); }
+      if (data.name) patch.musaid_name = data.name;
+    }
     if (Object.keys(patch).length) await sbUpdateWhere("sub_sectors", "id=eq." + encodeURIComponent(id), patch);
   }));
 
@@ -329,28 +350,16 @@ export async function syncMuminExcel(rows, meta, progress) {
     if (newOrgs.length) await sbUpsert("organisations", newOrgs, "name");
     organisations = organisations.concat(newOrgs);
 
-    // mumineen_organisations references mumin_data.id (mumin_id), not its_id —
-    // resolve each ITS number to its internal row id before linking.
-    var allIts = [];
-    orgEntries.forEach(function (o) { Object.keys(o.roleByIts).forEach(function (its) { allIts.push(Number(its)); }); });
-    var idByIts = {};
-    for (var op = 0; op < allIts.length; op += 500) {
-      var chunk = allIts.slice(op, op + 500);
-      if (!chunk.length) continue;
-      var foundRows = await sbGet("mumin_data", "its_id=in.(" + chunk.join(",") + ")&select=id,its_id");
-      (foundRows || []).forEach(function (m) { idByIts[Number(m.its_id)] = Number(m.id); });
-    }
-
+    // The live schema links memberships directly by ITS identity:
+    // mumineen_organisations(its_id, org_id) -> mumin_data(its_id).
     var memberships = [];
     orgEntries.forEach(function (o) {
       var orgId = orgByName[o.name];
       Object.keys(o.roleByIts).forEach(function (its) {
-        var muminId = idByIts[Number(its)];
-        if (!muminId) return; // ITS not resolvable — skip this link rather than fail the whole sync
-        memberships.push({ mumin_id: muminId, org_id: orgId, role: o.roleByIts[its] || null });
+        memberships.push({ its_id: Number(its), org_id: orgId, role: o.roleByIts[its] || null });
       });
     });
-    if (memberships.length) await chunksUpsert("mumineen_organisations", memberships, "mumin_id,org_id", 300);
+    if (memberships.length) await chunksUpsert("mumineen_organisations", memberships, "its_id,org_id", 300);
 
     result.organisations = orgEntries.length;
     result.memberships = memberships.length;

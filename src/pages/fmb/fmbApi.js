@@ -1,4 +1,5 @@
-import { getToken } from '../../lib/supabase';
+import { getToken, refreshSession, clearStoredSession } from '../../lib/supabase';
+import { printHtml } from '../../lib/printFrame.js';
 
 // ADJUST to your mumin_data column names
 export var MUMIN = { name: 'name', its: 'its_number', sector: 'area_sector' };
@@ -7,10 +8,22 @@ var BASE = import.meta.env.VITE_SUPABASE_URL + '/rest/v1/';
 var KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export async function api(method, path, body, prefer) {
-  var tok = await getToken();
-  var h = { apikey: KEY, Authorization: 'Bearer ' + (tok || KEY), 'Content-Type': 'application/json' };
-  if (prefer) h.Prefer = prefer;
-  var res = await fetch(BASE + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  function request(token) {
+    var h = { apikey: KEY, Authorization: 'Bearer ' + (token || KEY), 'Content-Type': 'application/json' };
+    if (prefer) h.Prefer = prefer;
+    return fetch(BASE + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  }
+  var res = await request(getToken());
+  if (res.status === 401) {
+    // FMB uses fetch directly rather than the shared Supabase REST wrapper,
+    // so it must perform the same refresh-and-retry flow itself.
+    var fresh = await refreshSession();
+    if (fresh && fresh.access_token) {
+      res = await request(fresh.access_token);
+    } else {
+      clearStoredSession();
+    }
+  }
   var text = await res.text();
   if (!res.ok) throw new Error(text || res.statusText);
   return text ? JSON.parse(text) : null;
@@ -38,8 +51,7 @@ export function esc(s) {
   return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;');
 }
 export function openPrint(html) {
-  var blob = new Blob([html], { type: 'text/html' });
-  window.open(URL.createObjectURL(blob), '_blank');
+  printHtml('FMB Report', html, { manual: true });
 }
 
 // Fetch every row (Supabase returns at most 1000 per request)

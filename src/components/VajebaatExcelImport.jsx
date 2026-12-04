@@ -2,7 +2,7 @@ import { useState } from "react";
 import * as XLSX from "xlsx";
 import { sbGet, sbInsert, logActivity } from "../lib/supabase.js";
 
-const ALLOWED_YEARS = [1446, 1447];
+const ALLOWED_YEARS = [1446, 1447, 1448];
 const norm = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const num = value => {
   if (typeof value === "number") return Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -63,7 +63,7 @@ function parseWorkbook(file, fallbackYear) {
 export function VajebaatExcelImport({ canEdit, ctx, onImported }) {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState(null);
-  const [fallbackYear, setFallbackYear] = useState(1447);
+  const [fallbackYear, setFallbackYear] = useState(1448);
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -132,8 +132,8 @@ export function VajebaatExcelImport({ canEdit, ctx, onImported }) {
         <div className="modal-hdr"><div><div id="vajebaat-import-title" className="modal-title">Import Vajebaat Excel</div><div className="page-sub">Imports new records only; existing ITS/year records are skipped.</div></div><button className="modal-close" onClick={close} disabled={busy} aria-label="Close">×</button></div>
         <div className="modal-body">
           <div className="form-grp"><label>Excel file (.xlsx or .xls)</label><input type="file" accept=".xlsx,.xls" onChange={e => chooseFile(e.target.files?.[0] || null)} disabled={busy} /></div>
-          <div className="form-grp"><label>Default Hijri year (used only if the sheet has no year column)</label><select value={fallbackYear} onChange={e => { const next = Number(e.target.value); setFallbackYear(next); if (file) chooseFile(file, next); }} disabled={busy}><option value={1446}>1446H</option><option value={1447}>1447H</option></select></div>
-          <p className="page-sub">Accepted years: 1446H and 1447H only. The Amount/Collected column is imported as Amount Paid. Rows for 1448H or other years are skipped. Names are checked against Mumin Data when available. No existing records are overwritten.</p>
+          <div className="form-grp"><label>Default Hijri year (used only if the sheet has no year column)</label><select value={fallbackYear} onChange={e => { const next = Number(e.target.value); setFallbackYear(next); if (file) chooseFile(file, next); }} disabled={busy}><option value={1446}>1446H</option><option value={1447}>1447H</option><option value={1448}>1448H</option></select></div>
+          <p className="page-sub">Accepted years: 1446H, 1447H and 1448H. The Amount/Collected column is imported as Amount Paid. Rows outside 1446H–1448H are skipped. Names are checked against Mumin Data when available. No existing records are overwritten.</p>
           {preview && <div className="vajebaat-preview"><span>Rows detected</span><b>{preview.length}</b><span>Valid ITS rows: <b>{preview.filter(r => /^\d{8}$/.test(r.its_number)).length}</b></span></div>}
           {preview?.length > 0 && <div className="table-wrap" style={{maxHeight:220,overflow:"auto",marginTop:12}}><table className="vajebaat-table"><thead><tr><th>ITS Number</th><th>Name</th><th>Year</th><th>Amount Paid</th></tr></thead><tbody>{preview.slice(0,8).map((r,i)=><tr key={r.sourceRow + "-" + i}><td>{r.its_number || "—"}</td><td>{r.mumin_name || "From Mumin Data"}</td><td>{r.year || "—"}</td><td>{r.amount_paid}</td></tr>)}</tbody></table>{preview.length>8 && <p className="page-sub">Showing first 8 rows of {preview.length}.</p>}</div>}
           {error && <div className="err-banner" role="alert" style={{marginTop:12}}>{error}</div>}

@@ -8,7 +8,7 @@ import { SUPABASE_URL, SUPABASE_ANON, getToken } from "./supabase.js";
 var BUCKET = "uploads";
 var PUBLIC_MARK = "/storage/v1/object/public/" + BUCKET + "/";
 var SIGN_MARK = "/storage/v1/object/sign/" + BUCKET + "/";
-var TTL_SECONDS = 604800;
+var TTL_SECONDS = 900;
 var STORAGE_CACHE_KEY = "hm_photo_url_cache";
 var cache = new Map();   // path -> { url, exp }
 try { var saved = JSON.parse(localStorage.getItem(STORAGE_CACHE_KEY) || "{}"); Object.keys(saved).forEach(function (p) { if (saved[p] && saved[p].url && saved[p].exp > Date.now()) cache.set(p, saved[p]); }); } catch (_e) {}
@@ -63,6 +63,15 @@ async function flush() {
 }
 
 // Resolves to a displayable URL, or null when signing failed.
+// Signed URLs are bearer links: discard both memory and persisted cache on sign-out.
+export function clearPhotoUrlCache() {
+  if (timer) { clearTimeout(timer); timer = null; }
+  queue.forEach(function (callbacks) { callbacks.forEach(function (done) { done(null); }); });
+  queue.clear();
+  cache.clear();
+  try { localStorage.removeItem(STORAGE_CACHE_KEY); } catch (_e) {}
+}
+
 export function getPhotoUrl(value) {
   var path = photoPath(value);
   if (!path) return Promise.resolve(value || null);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAppContext } from "../context/AppContext.jsx";
+import { printHtml } from "../lib/printFrame.js";
 import { Spinner } from "../components/Shared.jsx";
 import {
   listDocumentTypes, listDocumentsForPerson, addDocumentType, setTypeRequired,
@@ -111,14 +112,12 @@ export function UmbPage() {
   }
 
   function printChecklist() {
-    var w = window.open("", "_blank", "width=900,height=700");
-    if (!w) { setError("Your browser blocked the print window. Allow pop-ups and try again."); return; }
     var rows = types.map(function (t) {
       var n = index[String(person.id)] ? index[String(person.id)][t.id] : 0;
       return "<tr><td>" + esc(t.name) + (t.is_required ? " *" : "") + "</td><td style='text-align:center'>" + (n ? "✓ " + n : "—") + "</td></tr>";
     }).join("");
-    w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>UMB — " + esc(person.name) + "</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111}h1{font-size:18px;margin:0 0 4px}p{font-size:12px;color:#555;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #aaa;padding:7px 9px;text-align:left}th{background:#eee}.f{margin-top:10px;font-size:10px;color:#666}</style></head><body><h1>Husaini Mohallah — Umoor Marafiq Burhaniyah</h1><p>" + esc(person.name) + " · ITS " + esc(person.its_number || person.its_id) + " · Sabil " + esc(person.sabil_no || "—") + "</p><table><thead><tr><th>Document</th><th>Uploaded</th></tr></thead><tbody>" + rows + "</tbody></table><div class='f'>* required document · Printed " + esc(new Date().toLocaleString()) + "</div><script>window.onload=function(){window.print()}<\/script></body></html>");
-    w.document.close();
+    var html = "<!doctype html><html><head><meta charset='utf-8'><title>UMB — " + esc(person.name) + "</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111}h1{font-size:18px;margin:0 0 4px}p{font-size:12px;color:#555;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #aaa;padding:7px 9px;text-align:left}th{background:#eee}.f{margin-top:10px;font-size:10px;color:#666}</style></head><body><h1>Husaini Mohallah — Umoor Marafiq Burhaniyah</h1><p>" + esc(person.name) + " · ITS " + esc(person.its_number || person.its_id) + " · Sabil " + esc(person.sabil_no || "—") + "</p><table><thead><tr><th>Document</th><th>Uploaded</th></tr></thead><tbody>" + rows + "</tbody></table><div class='f'>* required document · Printed " + esc(new Date().toLocaleString()) + "</div></body></html>";
+    printHtml("UMB Checklist — " + person.name, html, { manual: true });
   }
 
   async function saveNewType() {
