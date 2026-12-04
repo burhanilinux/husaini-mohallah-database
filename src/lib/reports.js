@@ -223,7 +223,7 @@ export function buildReportRows(reportId, extra, ctx) {
     organisationsData.forEach(function (org) {
       var members = membershipsData.filter(function (mo) { return Number(mo.org_id) === Number(org.org_id); });
       members.forEach(function (mo) {
-        var person = muminData.find(function (m) { return Number(m.id) === Number(mo.mumin_id); });
+        var person = muminData.find(function (m) { return Number(m.its_id) === Number(mo.its_id); });
         orgRows.push({ organisation: org.name, member: person ? person.name : "Unknown", its_number: person ? person.its_number : "", role: mo.role || "" });
       });
     });
