@@ -8,7 +8,7 @@ export function ActivityPage() {
     <div>
       <div className="page-hdr" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
         <div><div className="page-title">Activity Log</div><div className="page-sub">Recent actions across the system</div></div>
-        <button className="btn btn-ghost btn-sm" onClick={loadAll}>↻ Refresh</button>
+        <button className="btn btn-ghost btn-sm" onClick={function () { loadAll(); }}>↻ Refresh</button>
       </div>
       <div className="card">
         {activityLog.length === 0 ? (
