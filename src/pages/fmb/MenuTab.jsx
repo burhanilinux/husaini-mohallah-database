@@ -60,7 +60,8 @@ export default function MenuTab() {
         var menuId = menu[0].id;
         // Stage the replacement before removing the current menu. If any insert
         // fails, the old menu remains intact and only the staged rows are cleaned.
-        var oldRows = await dbGet('fmb_menu_dish?menu_id=eq.' + menuId + '&select=id');
+        var oldRows = await dbGet('fmb_menu_dish?menu_id=eq.' + menuId + '&select=id,quantities:fmb_dish_quantity(thali_type_id,quantity)');
+        var oldQuantitiesRemoved = false;
         var md = [];
         var qrows = [];
         try {
@@ -79,12 +80,24 @@ export default function MenuTab() {
           var oldIds = (oldRows || []).map(function (row) { return row.id; });
           if (oldIds.length) {
             await dbDelete('fmb_dish_quantity?menu_dish_id=in.(' + oldIds.join(',') + ')');
+            oldQuantitiesRemoved = true;
             await dbDelete('fmb_menu_dish?id=in.(' + oldIds.join(',') + ')');
           }
         } catch (replaceError) {
           // Best-effort rollback of staged rows; never delete the previous menu
           // until both replacement inserts have succeeded.
           var newIds = (md || []).map(function (row) { return row.id; });
+          if (oldQuantitiesRemoved && oldRows && oldRows.length) {
+            var restoreRows = [];
+            oldRows.forEach(function (oldRow) {
+              (oldRow.quantities || []).forEach(function (q) {
+                restoreRows.push({ menu_dish_id: oldRow.id, thali_type_id: q.thali_type_id, quantity: q.quantity });
+              });
+            });
+            if (restoreRows.length) {
+              try { await dbPost('fmb_dish_quantity', restoreRows, 'return=minimal'); } catch (_restoreError) {}
+            }
+          }
           if (newIds.length) {
             try { await dbDelete('fmb_dish_quantity?menu_dish_id=in.(' + newIds.join(',') + ')'); } catch (_cleanupQuantityError) {}
             try { await dbDelete('fmb_menu_dish?id=in.(' + newIds.join(',') + ')'); } catch (_cleanupDishError) {}
