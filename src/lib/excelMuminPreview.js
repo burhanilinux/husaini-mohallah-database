@@ -102,6 +102,7 @@ export function analyzeMuminExcel(rows, existingRows, existingSectorNames) {
     diffRel("Family", r.Family_ID, current.family_id);
     diffRel("Spouse", r.Spouse_ITS_ID, current.spouse_its_id);
     diff("Status", text(r.Inactive_Status) ? "Inactive" : "Active", current.status);
+    if (current.deleted_at) changes.push("Restore from Trash");
 
     if (changes.length) {
       counts.updated++;
