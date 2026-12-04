@@ -516,7 +516,7 @@ export function AppProvider({ children }) {
     try {
       var refResults = await Promise.all([
         sbGet("organisations", "order=org_id.asc"),
-        sbGet("mumineen_organisations", "order=mumin_id.asc,org_id.asc"),
+        sbGet("mumineen_organisations", "order=its_id.asc,org_id.asc"),
         sbGet("import_log", "order=imported_at.desc&limit=200"),
       ]);
       setOrganisationsData(refResults[0] || []);
