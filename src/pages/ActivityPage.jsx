@@ -19,14 +19,18 @@ export function ActivityPage() {
         ) : (
           <div>
             {activityLog.map(function (a) {
-              var icons = { create: "➕", update: "✏️", delete: "🗑", restore: "↩️", permanent_delete: "❌", backup: "💾", restore_backup: "📤" };
-              var verbs = { create: "created", update: "updated", delete: "deleted", restore: "restored", permanent_delete: "permanently deleted", backup: "backed up", restore_backup: "restored from backup" };
+              var icons = { create: "➕", update: "✏️", delete: "🗑", restore: "↩️", permanent_delete: "❌", backup: "💾", restore_backup: "📤", import: "📥", sync: "🔄" };
+              var verbs = { create: "created", update: "updated", delete: "moved to Trash", restore: "restored", permanent_delete: "permanently deleted", backup: "created a backup of", restore_backup: "restored", import: "imported", sync: "synchronized" };
               var icon = icons[a.action] || "•";
-              var verb = verbs[a.action] || a.action;
-              var typeLabel = a.entity_type === "mumin" ? "Mumin record" : a.entity_type === "file" ? "Umoor file" : "System";
+              var verb = verbs[a.action] || String(a.action || "updated").replace(/_/g, " ");
+              var safeAction = String(a.action || "unknown").toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+              var labels = { mumin: "Mumin record", file: "Umoor file", sector: "Sector", sub_sector: "Sub-Sector", vajebaat: "Vajebaat record", survey: "Survey", survey_visit: "Survey visit", survey_family: "Survey family", reception: "Reception visit", umb_document: "UMB document", umb_type: "UMB document type", system: "database snapshot" };
+              var typeLabel = labels[a.entity_type] || (a.entity_type ? String(a.entity_type).replace(/_/g, " ") : "record");
+              if (a.action === "backup") typeLabel = "database snapshot";
+              if (a.action === "restore_backup") typeLabel = "database records";
               return (
                 <div className="activity-item" key={a.id}>
-                  <div className={"activity-icon activity-icon-" + a.action}>{icon}</div>
+                  <div className={"activity-icon activity-icon-" + safeAction}>{icon}</div>
                   <div style={{ flex: 1 }}>
                     <div className="activity-text">
                       <b>{a.user_email}</b> {verb} {typeLabel.toLowerCase()}{a.entity_name ? " — " + a.entity_name : ""}
