@@ -58,15 +58,18 @@ function incharge(row, prefix) {
 // blanks become NULL / empty. photo_url and sabil_no are deliberately never
 // included, so app-side profile photos and Sabil numbers are never touched.
 // spouse_its_id is also excluded here and linked in a second pass.
-function buildPayload(row, subSectorIdByKey) {
+function buildPayload(row, subSectorIdByKey, existingDobByIts) {
   var its = intOrNull(row.ITS_ID), sector = text(row.Sector), sub = text(row.Sub_Sector), subKey = sector + "\u0000" + sub;
+  // A blank DOB in an Excel export must not erase a DOB already stored in the app.
+  // Always include the dob key so every row in a bulk upsert has the same shape.
+  var dob = text(row.Date_Of_Birth) || (existingDobByIts && existingDobByIts[its]) || null;
   return {
     its_id: its, its_number: its === null ? "" : String(its), name: text(row.Full_Name),
     gender: text(row.Gender) || "Male", phone: text(row.Mobile), email: text(row.Email),
     address: text(row.Address), area_sector: sector, sub_sector_id: subSectorIdByKey[subKey] || null,
     status: text(row.Inactive_Status) ? "Inactive" : "Active", source_data: row,
     age: intOrNullAllowZero(row.Age),
-    dob: text(row.Date_Of_Birth) || undefined,
+    dob: dob,
     family_id: intOrNull(row.Family_ID),
     ashara_mubaraka: intOrNullAllowZero(row.Ashara_Mubaraka),
     occupation: text(row.Occupation) || null,
@@ -183,7 +186,15 @@ export async function syncMuminExcel(rows, meta, progress) {
 
   // ── Mumin records: Excel overwrites everything except photo_url / sabil_no ──
   report("Synchronizing Mumin records", 0, source.length);
-  var muminRows = source.map(function (r) { return buildPayload(r, subSectorIdByKey); });
+  var existingDobByIts = {};
+  var sourceItsIds = source.map(function (r) { return intOrNull(r.ITS_ID); });
+  for (var dp = 0; dp < sourceItsIds.length; dp += 500) {
+    var dobRows = await sbGet("mumin_data", "its_id=in.(" + sourceItsIds.slice(dp, dp + 500).join(",") + ")&select=its_id,dob");
+    (dobRows || []).forEach(function (m) {
+      if (m.dob) existingDobByIts[Number(m.its_id)] = m.dob;
+    });
+  }
+  var muminRows = source.map(function (r) { return buildPayload(r, subSectorIdByKey, existingDobByIts); });
   await chunksUpsert("mumin_data", muminRows, "its_id", 200);
 
   // Second pass: spouse links are written only after every member exists, so the
