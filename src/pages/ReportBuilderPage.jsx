@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useAppContext } from "../context/AppContext.jsx";
 import { getMuminAge, toXLS } from "../lib/utils.js";
 import { usePhotoUrl } from "../lib/usePhotoUrl.js";
@@ -124,7 +124,16 @@ function PhotoCell({url,name}){
 function normalizeColumns(value){var allowed=REPORT_COLUMNS.map(function(x){return x.key;});var list=Array.isArray(value)?value.filter(function(x){return allowed.indexOf(x)>=0;}):[];return list.length?list:DEFAULT_COLUMNS.slice();}
 function loadSaved(){try{return JSON.parse(window.localStorage.getItem(STORAGE)||"[]");}catch(e){return [];}}
 export function ReportBuilderPage(){
-  var ctx=useAppContext(),data=(ctx.muminData||[]).filter(function(m){return !m.deleted_at;});
+  var ctx=useAppContext();
+  var [fullMuminData,setFullMuminData]=useState(null);
+  useEffect(function(){
+    var active=true;
+    ctx.loadReportMuminData().then(function(rows){if(active)setFullMuminData(rows||[]);}).catch(function(err){
+      if(active&&ctx.showToast)ctx.showToast("Unable to load full report fields: "+(err.message||"Unknown error"),"error");
+    });
+    return function(){active=false;};
+  },[]);
+  var data=(fullMuminData||ctx.muminData||[]).filter(function(m){return !m.deleted_at;});
   var [search,setSearch]=useState(""),[startAge,setStartAge]=useState(""),[endAge,setEndAge]=useState(""),[sector,setSector]=useState(""),[gender,setGender]=useState(""),[status,setStatus]=useState(""),[hofOnly,setHofOnly]=useState(false),[hasPhone,setHasPhone]=useState(false);
   var [saved,setSaved]=useState(function(){return loadSaved();}),[savedName,setSavedName]=useState("");
   var [template,setTemplate]=useState("detailed");
