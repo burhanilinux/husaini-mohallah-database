@@ -1,4 +1,5 @@
 import { getToken, refreshSession, clearStoredSession } from '../../lib/supabase';
+import { printHtml } from '../../lib/printFrame.js';
 
 // ADJUST to your mumin_data column names
 export var MUMIN = { name: 'name', its: 'its_number', sector: 'area_sector' };
@@ -50,8 +51,7 @@ export function esc(s) {
   return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;');
 }
 export function openPrint(html) {
-  var blob = new Blob([html], { type: 'text/html' });
-  window.open(URL.createObjectURL(blob), '_blank');
+  printHtml('FMB Report', html, { manual: true });
 }
 
 // Fetch every row (Supabase returns at most 1000 per request)
