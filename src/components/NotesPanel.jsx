@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Spinner } from "./Shared.jsx";
+import { noteLines } from "../lib/notes.js";
 
 var plainLabel = { textTransform: "none", letterSpacing: 0, fontSize: 12, color: "#9ca3af", display: "flex", alignItems: "center", gap: 6, cursor: "pointer" };
 var checkbox = { width: "auto", minWidth: 13 };
@@ -41,7 +42,7 @@ export function NotesPanel({ api, userEmail, canDelete, title }) {
       </div>
       {(err || api.error) && <div className="err-banner" role="alert" style={{ marginBottom: 10 }}>{err || api.error}</div>}
 
-      <textarea rows={3} maxLength={5000} placeholder="Write a remark…" value={text} onChange={function (e) { setText(e.target.value); }} />
+      <textarea rows={3} maxLength={5000} placeholder="One point per line — each line becomes a bullet" value={text} onChange={function (e) { setText(e.target.value); }} />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
         <label style={plainLabel}><input type="checkbox" style={checkbox} checked={printable} onChange={function (e) { setPrintable(e.target.checked); }} /> Allow on print</label>
         <button className="btn btn-primary btn-sm" disabled={busy || !text.trim()} onClick={submit}>{busy ? <Spinner /> : "＋ Add note"}</button>
@@ -71,7 +72,7 @@ export function NotesPanel({ api, userEmail, canDelete, title }) {
                 </div>
               ) : (
                 <div>
-                  <div style={{ fontSize: 13, color: "#e2d9c9", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{n.note}</div>
+                  <ul style={{ margin: 0, paddingLeft: 18, listStyle: "disc", fontSize: 13, color: "#e2d9c9", overflowWrap: "anywhere" }}>{noteLines(n.note).map(function (line, i) { return <li key={i} style={{ marginBottom: 2 }}>{line}</li>; })}</ul>
                   <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
                     <button className="btn btn-ghost btn-sm" disabled={busy} onClick={function () { startEdit(n); }}>Edit</button>
                     {canDelete && <button className="btn btn-danger" disabled={busy} onClick={function () { del(n); }}>Delete</button>}
