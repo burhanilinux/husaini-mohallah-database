@@ -7,6 +7,7 @@ import { UMOOR_TYPES, currentYear } from "../lib/constants.js";
 import { getUmoorPrefix, calcAge, downloadBlob, toXLS } from "../lib/utils.js";
 import { validateMuminForm, validateFileForm, getMuminDuplicateWarnings } from "../lib/validation.js";
 import { buildReportRows } from "../lib/reports.js";
+import { deleteDocumentsForMumin } from "../lib/umb.js";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
 // source JSON keys used for authoritative HOF family relationships.
@@ -323,6 +324,7 @@ export function AppProvider({ children }) {
     if (!window.confirm("Permanently delete this record? This cannot be undone.")) return;
     setRestoring(true);
     try {
+      if (type === "mumin") await deleteDocumentsForMumin(rec.id, rec.name, getUserEmail());
       await sbDelete(type === "mumin" ? "mumin_data" : "umoor_files", rec.id);
       await logActivity("permanent_delete", type, rec.name || rec.title || ("#" + rec.id), getUserEmail());
       showToast("Permanently deleted");
