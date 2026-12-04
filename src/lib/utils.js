@@ -71,7 +71,9 @@ export function downloadBlob(content, filename, mime) {
   var url  = URL.createObjectURL(blob);
   var a    = document.createElement("a");
   a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
+  // Safari/iOS may begin the download after the click handler returns.
+  // Revoking synchronously can cancel the hand-off before it starts.
+  window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
 }
 
 function xmlEsc(v) {
