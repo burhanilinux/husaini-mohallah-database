@@ -6,6 +6,7 @@ import { parseMuminExcel, getRecentImports, SOURCE_COLUMNS } from "../lib/excelM
 import { safeSyncMuminExcel } from "../lib/safeMuminImport.js";
 import { analyzeMuminExcel, checkColumnDrift } from "../lib/excelMuminPreview.js";
 import { useAppContext } from "../context/AppContext.jsx";
+import { sbGet } from "../lib/supabase.js";
 
 export function IEModal({ onClose, muminData, onImportMumin, importing }) {
   var ctx = useAppContext();
@@ -63,7 +64,8 @@ export function IEModal({ onClose, muminData, onImportMumin, importing }) {
       var nextDrift = null;
       if (hasJamaatColumns) {
         var existingSectorNames = (ctx.sectorsData || []).map(function (s) { return s.name; });
-        nextAnalysis = analyzeMuminExcel(rows, muminData, existingSectorNames);
+        var deletedRows = await sbGet("mumin_data", "deleted_at=not.is.null&select=id,its_id,its_number,name,dob,age,gender,phone,email,address,area_sector,family_id,spouse_its_id,status,deleted_at");
+        nextAnalysis = analyzeMuminExcel(rows, (muminData || []).concat(deletedRows || []), existingSectorNames);
         nextDrift = checkColumnDrift(rows);
       }
       setAnalysis(nextAnalysis);
@@ -95,12 +97,19 @@ export function IEModal({ onClose, muminData, onImportMumin, importing }) {
       }
       setSyncing(true);
       try {
-        await safeSyncMuminExcel(parsedRows, muminData, {
+        var outcome = await safeSyncMuminExcel(parsedRows, muminData, {
           fileName: preview.name,
           importedBy: ctx.getUserEmail ? ctx.getUserEmail() : "Unknown",
           existingSectorNames: (ctx.sectorsData || []).map(function (s) { return s.name; }),
         });
-        window.location.reload();
+        await ctx.loadAll();
+        setSyncing(false);
+        if (outcome && outcome.syncResult && outcome.syncResult.organisationSyncError) {
+          setSyncError("Mumin data synchronized, but organisation linking failed: " + outcome.syncResult.organisationSyncError);
+        } else {
+          if (ctx.showToast) ctx.showToast("Excel synchronization completed: " + parsedRows.length + " records");
+          onClose();
+        }
       } catch (e) {
         setSyncError(e.message || "Import failed");
         setSyncing(false);
