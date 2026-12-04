@@ -337,7 +337,7 @@ export function AppProvider({ children }) {
   var BACKUP_TABLES = [
     "mumin_data", "umoor_files", "attachments", "sectors", "sub_sectors",
     "families", "organisations", "mumineen_organisations", "import_log",
-    "record_notes", "activity_log", "surveys", "survey_questions",
+    "record_notes", "activity_log", "user_roles", "reception_ticket_counters", "surveys", "survey_questions",
     "survey_assignments", "survey_responses", "survey_visits",
     "mohallah_survey_families", "reception_visits", "vajebaat_entries",
     "umb_document_types", "umb_documents",
