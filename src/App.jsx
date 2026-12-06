@@ -28,6 +28,7 @@ import { MuminPreview } from "./modals/MuminPreview.jsx";
 import { Lightbox } from "./modals/Lightbox.jsx";
 const SurveyManagementPage = lazy(() => import("./pages/SurveyManagementPage.jsx").then((module) => ({ default: module.SurveyManagementPage })));
 const UmbPage = lazy(() => import("./pages/UmbPage.jsx").then((module) => ({ default: module.UmbPage })));
+const UmoorPage = lazy(() => import("./pages/UmoorPage.jsx").then((module) => ({ default: module.UmoorPage })));
 const FmbPage = lazy(() => import("./pages/fmb/FmbPage.jsx"));
 
 function ActivePage() {
@@ -46,6 +47,7 @@ function ActivePage() {
     case "vajebaat": return <VajebaatPage />;
     case "survey-management": return <SurveyManagementPage />;
     case "umb": return <UmbPage />;
+    case "umoor": return <UmoorPage />;
     case "fmb": return <FmbPage />;
     default: return <Dashboard />;
   }
@@ -60,6 +62,6 @@ function AppShell() {
   var ctx = useAppContext(), auth = useAuth();
   if (auth.authLoading) return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#0d1117",color:"#6b7280",gap:12,fontSize:14}}><Spinner /> Loading…</div>;
   if (!auth.session) return <LoginPage onLogin={auth.login} />;
-  return <div className="layout"><NetworkStatus /><Sidebar /><main className="main">{ctx.dbError && <div className="err-banner">⚠ {ctx.dbError}<button className="btn btn-ghost btn-sm" onClick={function () { ctx.loadAll(); }} style={{marginLeft:8}}>Retry</button></div>}<ErrorBoundary key={ctx.page}><Suspense fallback={<div className="card" role="status" style={{ padding: 24, color: "#9ca3af" }}>Loading module…</div>}><ActivePage /></Suspense></ErrorBoundary></main><MuminModal /><SectorModal /><SubSectorModal />{ctx.ieModal && <Suspense fallback={null}><IEModal onClose={function(){ctx.setIeModal(false);}} muminData={ctx.muminData} filesData={[]} onImportMumin={ctx.handleImportMumin} onImportFiles={function(){}} importing={ctx.importing} /></Suspense>}<TrashModal /><MuminPreview /><Lightbox />{ctx.toast && <div className={"toast toast-"+ctx.toast.type}>{ctx.toast.type==="success"?"✓":"⚠"} {ctx.toast.msg}</div>}</div>;
+  return <div className="layout"><NetworkStatus /><Sidebar /><main className="main">{ctx.dbError && <div className="err-banner">⚠ {ctx.dbError}<button className="btn btn-ghost btn-sm" onClick={ctx.loadAll} style={{marginLeft:8}}>Retry</button></div>}<ErrorBoundary key={ctx.page}><Suspense fallback={<div className="card" role="status" style={{ padding: 24, color: "#9ca3af" }}>Loading module…</div>}><ActivePage /></Suspense></ErrorBoundary></main><MuminModal /><SectorModal /><SubSectorModal />{ctx.ieModal && <Suspense fallback={null}><IEModal onClose={function(){ctx.setIeModal(false);}} muminData={ctx.muminData} filesData={[]} onImportMumin={ctx.handleImportMumin} onImportFiles={function(){}} importing={ctx.importing} /></Suspense>}<TrashModal /><MuminPreview /><Lightbox />{ctx.toast && <div className={"toast toast-"+ctx.toast.type}>{ctx.toast.type==="success"?"✓":"⚠"} {ctx.toast.msg}</div>}</div>;
 }
 export default function App() { return <AuthProvider><AppProvider><AppShell /></AppProvider></AuthProvider>; }
