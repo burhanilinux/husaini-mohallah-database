@@ -4,6 +4,8 @@ import { Spinner } from "../components/Shared.jsx";
 import { sbGet, sbInsert, sbUpdate, sbDelete, logActivity } from "../lib/supabase.js";
 import { toXLS } from "../lib/utils.js";
 import { printHtml } from "../lib/printFrame.js";
+import { fmtSize } from "../lib/umb.js";
+import { ACCEPT_ATTR, listUmoorFiles, uploadUmoorFile, deleteUmoorFile, getUmoorFileUrl, downloadUmoorFile } from "../lib/umoorFiles.js";
 
 // kind: male / female coordinators live in umoor_coordinators, members in umoor_members.
 var KINDS = [
@@ -40,6 +42,11 @@ export function UmoorPage() {
   var [fUmoor, setFUmoor] = useState("");
   var [fRole, setFRole] = useState("");
   var [fText, setFText] = useState("");
+  var [files, setFiles] = useState([]);
+  var [filesReady, setFilesReady] = useState(true);
+  var [openFiles, setOpenFiles] = useState({}); // umoor id -> true
+  var [upl, setUpl] = useState({}); // umoor id -> { file, title }
+  var [fileKey, setFileKey] = useState(0);
 
   var byId = useMemo(function () {
     var map = {};
@@ -67,6 +74,9 @@ export function UmoorPage() {
       setUmoor(Array.isArray(result[0]) ? result[0] : []);
       setCoords(Array.isArray(result[1]) ? result[1] : []);
       setMembers(Array.isArray(result[2]) ? result[2] : []);
+      // Files are optional: the rest of the page still works until the files migration is applied.
+      try { setFiles(await listUmoorFiles()); setFilesReady(true); }
+      catch (_e) { setFiles([]); setFilesReady(false); }
     } catch (e) {
       setError("Could not load the 12 Umoor. " + (e.message || "Check that both Umoor migrations have been applied."));
     } finally { setLoading(false); }
@@ -193,6 +203,42 @@ export function UmoorPage() {
       if (c.kind === "member") setMembers(function (old) { return old.filter(function (x) { return x.id !== c.id; }); });
       else setCoords(function (old) { return old.filter(function (x) { return x.id !== c.id; }); });
     } catch (e) { setError(e.message || "Could not remove this person."); }
+    finally { setBusy(false); }
+  }
+
+  function filesFor(umoorId) { return files.filter(function (f) { return f.umoor_id === umoorId; }); }
+  function setUp(umoorId, patch) {
+    setUpl(function (o) { var n = Object.assign({}, o); n[umoorId] = Object.assign({}, o[umoorId] || {}, patch); return n; });
+  }
+  async function uploadFor(u) {
+    var st = upl[u.id] || {};
+    if (!st.file) { setError("Choose a file to upload."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      var row = await uploadUmoorFile({ umoorId: u.id, umoorName: u.name, file: st.file, title: st.title, userEmail: ctx.getUserEmail() });
+      setFiles(function (old) { return [row].concat(old); });
+      setUpl(function (o) { var n = Object.assign({}, o); delete n[u.id]; return n; });
+      setFileKey(function (k) { return k + 1; });
+      setNotice("File added to " + u.name + ".");
+    } catch (e) { setError(e.message || "Upload failed."); }
+    finally { setBusy(false); }
+  }
+  async function viewFile(f) {
+    var w = window.open("", "_blank");
+    if (!w) { setError("Allow pop-ups to view files."); return; }
+    try { w.location.href = await getUmoorFileUrl(f); }
+    catch (e) { try { w.close(); } catch (_e) {} setError(e.message || "Could not open the file."); }
+  }
+  async function downloadFile(f) {
+    try { await downloadUmoorFile(f); } catch (e) { setError(e.message || "Download failed."); }
+  }
+  async function removeFile(f) {
+    if (!window.confirm("Delete " + (f.title || f.file_name) + "? This cannot be undone.")) return;
+    setBusy(true); setError("");
+    try {
+      await deleteUmoorFile(f, umoorName(f.umoor_id), ctx.getUserEmail());
+      setFiles(function (old) { return old.filter(function (x) { return x.id !== f.id; }); });
+    } catch (e) { setError(e.message || "Could not delete the file."); }
     finally { setBusy(false); }
   }
 
@@ -358,6 +404,9 @@ export function UmoorPage() {
         {umoor.map(function (u) {
           var memberList = peopleFor(u.id, "member");
           var membersOpen = !!openMembers[u.id] || (panel && panel.umoorId === u.id && panel.kind === "member");
+          var fileList = filesFor(u.id);
+          var filesOpen = !!openFiles[u.id];
+          var st = upl[u.id] || {};
           return <div className="card" key={u.id} style={{ marginBottom: 0, padding: 18 }}>
             <div style={{ fontSize: 15, fontWeight: 600, color: "#c9a84c" }}>{u.name}</div>
             {u.meaning && <div style={{ fontSize: 12, color: "#6b7280", marginTop: 3, marginBottom: 6 }}>{u.meaning}</div>}
@@ -377,6 +426,35 @@ export function UmoorPage() {
               {membersOpen && <div>
                 {memberList.length === 0 ? <div style={{ fontSize: 12, color: "#4b5563", padding: "6px 0" }}>No members added yet.</div> : memberList.map(renderPerson)}
                 {renderPanel(u, "member")}
+              </div>}
+            </div>
+            <div style={{ marginTop: 14, borderTop: "1px solid rgba(201,168,76,.12)", paddingTop: 10 }}>
+              <button className="preview-sec-title" style={{ background: "transparent", border: 0, padding: 0, cursor: "pointer", width: "100%", textAlign: "left", color: "#c9a84c", marginBottom: 2 }}
+                onClick={function () { setOpenFiles(function (o) { var n = Object.assign({}, o); n[u.id] = !o[u.id]; return n; }); }}>
+                {filesOpen ? "▾" : "▸"} Files ({fileList.length})
+              </button>
+              {filesOpen && <div>
+                {!filesReady && <div style={{ fontSize: 12, color: "#fbbf24", padding: "6px 0" }}>Files are not set up yet. Apply the 20261208_umoor_documents migration, then refresh.</div>}
+                {filesReady && fileList.length === 0 && <div style={{ fontSize: 12, color: "#4b5563", padding: "6px 0" }}>No files uploaded yet.</div>}
+                {fileList.map(function (f) {
+                  return <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,.04)", flexWrap: "wrap" }}>
+                    <div style={{ flex: 1, minWidth: 150 }}>
+                      <div style={{ fontSize: 13, color: "#e2d9c9", overflowWrap: "anywhere" }}>{f.title || f.file_name}</div>
+                      <div style={{ fontSize: 11, color: "#6b7280", overflowWrap: "anywhere" }}>{f.title ? f.file_name + " · " : ""}{fmtSize(f.size_bytes)} · {f.created_at ? new Date(f.created_at).toLocaleDateString("en-IN") : ""}{f.uploaded_by ? " · " + f.uploaded_by : ""}</div>
+                    </div>
+                    <button className="btn btn-ghost btn-sm" onClick={function () { viewFile(f); }}>View</button>
+                    <button className="btn btn-ghost btn-sm" onClick={function () { downloadFile(f); }}>Download</button>
+                    {canEdit && <button className="btn btn-danger" disabled={busy} onClick={function () { removeFile(f); }} title="Delete file">🗑</button>}
+                  </div>;
+                })}
+                {canEdit && filesReady && <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <input placeholder="Title (optional), e.g. Minutes of meeting" value={st.title || ""} onChange={function (e) { setUp(u.id, { title: e.target.value }); }} />
+                  <input key={fileKey} type="file" accept={ACCEPT_ATTR} onChange={function (e) { setUp(u.id, { file: (e.target.files && e.target.files[0]) || null }); }} />
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <button className="btn btn-primary btn-sm" disabled={busy || !st.file} onClick={function () { uploadFor(u); }}>{busy ? "Working…" : "Upload file"}</button>
+                    <span style={{ fontSize: 11, color: "#6b7280" }}>JPG, PNG, WebP (compressed), PDF, Word, Excel or PowerPoint, up to 5 MB.</span>
+                  </div>
+                </div>}
               </div>}
             </div>
           </div>;
