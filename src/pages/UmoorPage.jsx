@@ -396,9 +396,9 @@ export function UmoorPage() {
         </select>
         <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>Include in print</div>
         {[["photos","Profile photos"],["role","Role / designation"],["its","ITS number"],["phone","Phone number"],["sector","Sector"],["meaning","Umoor description"]].map(function (item) {
-          return <label key={item[0]} style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 0", fontSize: 13 }}>
-            <input type="checkbox" checked={!!printOptions[item[0]]} onChange={function (e) { var key = item[0], value = e.target.checked; setPrintOptions(function (o) { var next = Object.assign({}, o); next[key] = value; return next; }); }} />
-            {item[1]}
+          return <label key={item[0]} style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 10, width: "100%", boxSizing: "border-box", padding: "8px 0", margin: 0, fontSize: 13, lineHeight: 1.4, color: "#e2d9c9", textTransform: "none", letterSpacing: 0, textAlign: "left", cursor: "pointer" }}>
+            <input type="checkbox" style={{ flex: "0 0 16px", width: 16, height: 16, margin: 0, padding: 0, accentColor: "#c9a84c" }} checked={!!printOptions[item[0]]} onChange={function (e) { var key = item[0], value = e.target.checked; setPrintOptions(function (o) { var next = Object.assign({}, o); next[key] = value; return next; }); }} />
+            <span style={{ display: "block", flex: "1 1 auto", minWidth: 0 }}>{item[1]}</span>
           </label>;
         })}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
