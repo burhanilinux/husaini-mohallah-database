@@ -266,7 +266,7 @@ export function UmoorPage() {
     toXLS(rows, ["umoor", "role", "name", "its_number", "phone", "sector"], "Umoor_Coordinators_and_Members");
   }
 
-  async   async function printDirectory(options) {
+  async function printDirectory(options) {
     var opts = Object.assign({ photos: true, its: true, phone: true, sector: true, role: true, meaning: true, umoorId: "all" }, options || {});
     var all = orderedRows().filter(function (r) { return opts.umoorId === "all" || String(r.umoorId) === String(opts.umoorId); });
     var printableRows = opts.photos ? await Promise.all(all.map(async function (r) {
