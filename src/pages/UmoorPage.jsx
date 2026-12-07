@@ -48,6 +48,8 @@ export function UmoorPage() {
   var [openFiles, setOpenFiles] = useState({}); // umoor id -> true
   var [upl, setUpl] = useState({}); // umoor id -> { file, title }
   var [fileKey, setFileKey] = useState(0);
+  var [printOptionsOpen, setPrintOptionsOpen] = useState(false);
+  var [printOptions, setPrintOptions] = useState({ photos: true, its: true, phone: true, sector: true, role: true, meaning: true, umoorId: "all" });
 
   var byId = useMemo(function () {
     var map = {};
@@ -264,24 +266,34 @@ export function UmoorPage() {
     toXLS(rows, ["umoor", "role", "name", "its_number", "phone", "sector"], "Umoor_Coordinators_and_Members");
   }
 
-  async function printDirectory() {
-    var all = orderedRows();
-    // Resolve private-bucket profile photos before building the print preview.
-    // getPhotoUrl batches requests for the full directory.
-    var printableRows = await Promise.all(all.map(async function (r) {
+  async   async function printDirectory(options) {
+    var opts = Object.assign({ photos: true, its: true, phone: true, sector: true, role: true, meaning: true, umoorId: "all" }, options || {});
+    var all = orderedRows().filter(function (r) { return opts.umoorId === "all" || String(r.umoorId) === String(opts.umoorId); });
+    var printableRows = opts.photos ? await Promise.all(all.map(async function (r) {
       var photo = r.p.mumin && r.p.mumin.photo_url ? await getPhotoUrl(r.p.mumin.photo_url) : null;
       return Object.assign({}, r, { photoUrl: photo });
-    }));
+    })) : all;
     var body = "";
-    umoor.forEach(function (u) {
+    umoor.filter(function (u) { return opts.umoorId === "all" || String(u.id) === String(opts.umoorId); }).forEach(function (u) {
       var rows = printableRows.filter(function (r) { return r.umoorId === u.id; }).map(function (r) {
-        var photo = r.photoUrl
-          ? "<img class='profile-photo' src='" + esc(r.photoUrl) + "' alt=''>"
-          : "<span class='photo-empty'>—</span>";
-        return "<tr><td>" + photo + "</td><td>" + esc(r.role) + "</td><td>" + esc(r.p.name) + "</td><td>" + esc(r.p.its || "—") + "</td><td>" + esc(r.p.phone || "—") + "</td><td>" + esc(r.p.sector || "—") + "</td></tr>";
+        var cells = [];
+        if (opts.photos) cells.push(r.photoUrl ? "<img class='profile-photo' src='" + esc(r.photoUrl) + "' alt=''>" : "<span class='photo-empty'>—</span>");
+        if (opts.role) cells.push(esc(r.role));
+        cells.push(esc(r.p.name));
+        if (opts.its) cells.push(esc(r.p.its || "—"));
+        if (opts.phone) cells.push(esc(r.p.phone || "—"));
+        if (opts.sector) cells.push(esc(r.p.sector || "—"));
+        return "<tr>" + cells.map(function (v) { return "<td>" + v + "</td>"; }).join("") + "</tr>";
       }).join("");
-      body += "<section class='u'><h2>" + esc(u.name) + "</h2>" + (u.meaning ? "<div class='m'>" + esc(u.meaning) + "</div>" : "") +
-        (rows ? "<table><thead><tr><th>Photo</th><th>Role</th><th>Name</th><th>ITS</th><th>Phone</th><th>Sector</th></tr></thead><tbody>" + rows + "</tbody></table>" : "<div class='m'>No one assigned yet.</div>") + "</section>";
+      var headings = [];
+      if (opts.photos) headings.push("Photo");
+      if (opts.role) headings.push("Role");
+      headings.push("Name");
+      if (opts.its) headings.push("ITS");
+      if (opts.phone) headings.push("Phone");
+      if (opts.sector) headings.push("Sector");
+      body += "<section class='u'><h2>" + esc(u.name) + "</h2>" + (opts.meaning && u.meaning ? "<div class='m'>" + esc(u.meaning) + "</div>" : "") +
+        (rows ? "<table><thead><tr>" + headings.map(function (v) { return "<th>" + v + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>" : "<div class='m'>No one assigned yet.</div>") + "</section>";
     });
     var css = "@page{size:A4;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
       "body{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;font-size:11px}" +
@@ -368,10 +380,33 @@ export function UmoorPage() {
         <button className={"btn btn-sm " + (view === "cards" ? "btn-gold" : "btn-ghost")} onClick={function () { setView("cards"); }}>By Umoor</button>
         <button className={"btn btn-sm " + (view === "list" ? "btn-gold" : "btn-ghost")} onClick={function () { setView("list"); }}>All people</button>
         <button className="btn btn-ghost btn-sm" onClick={load} disabled={loading}>↻ Refresh</button>
-        <button className="btn btn-ghost btn-sm" onClick={printDirectory} disabled={loading || !umoor.length}>🖨 Print</button>
+        <button className="btn btn-ghost btn-sm" onClick={function () { setPrintOptionsOpen(true); }} disabled={loading || !umoor.length}>🖨 Print</button>
         <button className="btn btn-gold btn-sm" onClick={exportExcel} disabled={loading || !umoor.length}>📊 Excel</button>
       </div>
     </div>
+
+    {printOptionsOpen && <div style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={function (e) { if (e.target === e.currentTarget) setPrintOptionsOpen(false); }}>
+      <div className="card" role="dialog" aria-modal="true" aria-label="12 Umoor print options" style={{ width: "min(100%, 460px)", maxHeight: "90vh", overflowY: "auto", padding: 20 }}>
+        <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>Print options</div>
+        <div style={{ fontSize: 12, color: "#9ca3af", marginBottom: 14 }}>Choose what to include in the 12 Umoor directory.</div>
+        <label style={{ display: "block", fontSize: 12, marginBottom: 6 }}>Umoor to print</label>
+        <select value={printOptions.umoorId} onChange={function (e) { setPrintOptions(function (o) { return Object.assign({}, o, { umoorId: e.target.value }); }); }} style={{ width: "100%", marginBottom: 14 }}>
+          <option value="all">All 12 Umoor</option>
+          {umoor.map(function (u) { return <option key={u.id} value={String(u.id)}>{u.name}</option>; })}
+        </select>
+        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>Include in print</div>
+        {[["photos","Profile photos"],["role","Role / designation"],["its","ITS number"],["phone","Phone number"],["sector","Sector"],["meaning","Umoor description"]].map(function (item) {
+          return <label key={item[0]} style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 0", fontSize: 13 }}>
+            <input type="checkbox" checked={!!printOptions[item[0]]} onChange={function (e) { var key = item[0], value = e.target.checked; setPrintOptions(function (o) { var next = Object.assign({}, o); next[key] = value; return next; }); }} />
+            {item[1]}
+          </label>;
+        })}
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
+          <button className="btn btn-ghost btn-sm" onClick={function () { setPrintOptionsOpen(false); }}>Cancel</button>
+          <button className="btn btn-gold btn-sm" onClick={function () { setPrintOptionsOpen(false); printDirectory(printOptions).catch(function (e) { setError(e.message || "Could not prepare print preview."); }); }}>Continue to print preview</button>
+        </div>
+      </div>
+    </div>}
 
     {error && <div className="err-banner" role="alert">⚠ {error}<button className="btn btn-ghost btn-sm" style={{ marginLeft: 8 }} onClick={function () { setError(""); }}>Dismiss</button></div>}
     {notice && <div className="vajebaat-notice" role="status">{notice}<button onClick={function () { setNotice(""); }} aria-label="Dismiss">×</button></div>}
