@@ -5,6 +5,7 @@ import { sbGet, sbInsert, sbUpdate, sbDelete, logActivity } from "../lib/supabas
 import { toXLS } from "../lib/utils.js";
 import { printHtml } from "../lib/printFrame.js";
 import { fmtSize } from "../lib/umb.js";
+import { getPhotoUrl } from "../lib/storage.js";
 import { ACCEPT_ATTR, listUmoorFiles, uploadUmoorFile, deleteUmoorFile, getUmoorFileUrl, downloadUmoorFile } from "../lib/umoorFiles.js";
 
 // kind: male / female coordinators live in umoor_coordinators, members in umoor_members.
@@ -263,24 +264,34 @@ export function UmoorPage() {
     toXLS(rows, ["umoor", "role", "name", "its_number", "phone", "sector"], "Umoor_Coordinators_and_Members");
   }
 
-  function printDirectory() {
+  async function printDirectory() {
     var all = orderedRows();
+    // Resolve private-bucket profile photos before building the print preview.
+    // getPhotoUrl batches requests for the full directory.
+    var printableRows = await Promise.all(all.map(async function (r) {
+      var photo = r.p.mumin && r.p.mumin.photo_url ? await getPhotoUrl(r.p.mumin.photo_url) : null;
+      return Object.assign({}, r, { photoUrl: photo });
+    }));
     var body = "";
     umoor.forEach(function (u) {
-      var rows = all.filter(function (r) { return r.umoorId === u.id; }).map(function (r) {
-        return "<tr><td>" + esc(r.role) + "</td><td>" + esc(r.p.name) + "</td><td>" + esc(r.p.its || "—") + "</td><td>" + esc(r.p.phone || "—") + "</td><td>" + esc(r.p.sector || "—") + "</td></tr>";
+      var rows = printableRows.filter(function (r) { return r.umoorId === u.id; }).map(function (r) {
+        var photo = r.photoUrl
+          ? "<img class='profile-photo' src='" + esc(r.photoUrl) + "' alt=''>"
+          : "<span class='photo-empty'>—</span>";
+        return "<tr><td>" + photo + "</td><td>" + esc(r.role) + "</td><td>" + esc(r.p.name) + "</td><td>" + esc(r.p.its || "—") + "</td><td>" + esc(r.p.phone || "—") + "</td><td>" + esc(r.p.sector || "—") + "</td></tr>";
       }).join("");
       body += "<section class='u'><h2>" + esc(u.name) + "</h2>" + (u.meaning ? "<div class='m'>" + esc(u.meaning) + "</div>" : "") +
-        (rows ? "<table><thead><tr><th>Role</th><th>Name</th><th>ITS</th><th>Phone</th><th>Sector</th></tr></thead><tbody>" + rows + "</tbody></table>" : "<div class='m'>No one assigned yet.</div>") + "</section>";
+        (rows ? "<table><thead><tr><th>Photo</th><th>Role</th><th>Name</th><th>ITS</th><th>Phone</th><th>Sector</th></tr></thead><tbody>" + rows + "</tbody></table>" : "<div class='m'>No one assigned yet.</div>") + "</section>";
     });
     var css = "@page{size:A4;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
       "body{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;font-size:11px}" +
       "h1{font-size:18px;margin:0 0 2px}.sub{font-size:11px;color:#555;border-bottom:2px solid #b08a2e;padding-bottom:6px;margin-bottom:10px}" +
       ".u{margin-bottom:12px}h2{font-size:13px;margin:0 0 2px;color:#8a681d;break-after:avoid}.m{font-size:10px;color:#666;margin-bottom:4px}" +
-      "table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}th,td{border:1px solid #aaa;padding:4px 6px;text-align:left}th{background:#eee}";
+      "table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid}th,td{border:1px solid #aaa;padding:4px 5px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}th{background:#eee}" +
+      ".profile-photo{display:block;width:42px;height:48px;object-fit:cover;border-radius:3px}.photo-empty{color:#aaa}";
     var doc = "<!doctype html><html><head><meta charset='utf-8'><title>12 Umoor — Coordinators and Members</title><style>" + css + "</style></head><body>" +
       "<h1>Husaini Mohallah — 12 Umoor</h1><div class='sub'>Coordinators and members · Printed " + esc(new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })) + "</div>" + body + "</body></html>";
-    printHtml("12 Umoor — Coordinators and Members", doc);
+    printHtml("12 Umoor — Coordinators and Members", doc, { manual: true });
   }
 
   function renderPerson(c) {
