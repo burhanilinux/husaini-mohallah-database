@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { dbGet, dbGetAll, dbPost, dbPatch, MUMIN, mSelect, today } from './fmbApi';
 import { useFmb } from './FmbContext';
+import { downloadCsv } from './fmbFormat';
 
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 var EMPTY = { thali_no: '', thali_type_id: '', is_regular: true, days: [], reason: '' };
@@ -56,6 +57,19 @@ export default function EnrollmentTab() {
     try { await dbPatch('fmb_enrollment?id=eq.' + id, patch); load(); } catch (e) { f.setMsg(e.message); }
   }
 
+  function exportEnrollments() {
+    var data = [['Thali No', 'Name', 'ITS', 'Sector', 'Thali Size', 'Schedule', 'Active', 'Started On', 'Ended On', 'Reason']];
+    shown.forEach(function (r) {
+      var m = r.mumin || {};
+      var schedule = r.is_regular ? 'Daily' : (r.thali_days || []).map(function (d) { return DAYS[d]; }).join(', ');
+      data.push([r.thali_no, m[MUMIN.name], m[MUMIN.its], m[MUMIN.sector],
+        r.type && r.type.name, schedule, r.active ? 'Yes' : 'No',
+        r.started_on, r.ended_on, r.not_taking_reason]);
+    });
+    downloadCsv('fmb-enrollments.csv', data);
+    f.setMsg('Exported ' + shown.length + ' enrollment records');
+  }
+
   var shown = rows.filter(function (r) {
     var t = filter.trim().toLowerCase();
     if (!t) return true;
@@ -108,7 +122,10 @@ export default function EnrollmentTab() {
 
       <div className="fmb-card">
         <h3>Enrolled ({shown.length})</h3>
-        <input placeholder="Filter by name, ITS or thali no." value={filter} onChange={function (e) { setFilter(e.target.value); }} />
+        <div className="fmb-row">
+          <input placeholder="Filter by name, ITS or thali no." value={filter} onChange={function (e) { setFilter(e.target.value); }} />
+          <button onClick={exportEnrollments}>Export shown to CSV</button>
+        </div>
         <table>
           <thead><tr><th>Thali</th><th>Name</th><th>ITS</th><th>Sector</th><th>Size</th><th>Days</th><th>Active</th><th></th></tr></thead>
           <tbody>
