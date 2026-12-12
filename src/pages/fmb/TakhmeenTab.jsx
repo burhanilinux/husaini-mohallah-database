@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { dbGet, dbPost, dbPatch, dbGetAll, today } from './fmbApi';
 import { useFmb } from './FmbContext';
 import MemberPicker from './MemberPicker';
-import { money, printReceipt, modeLabel, MODE_LIST, typeLabel } from './fmbFormat';
+import { money, printReceipt, modeLabel, MODE_LIST, typeLabel, downloadCsv } from './fmbFormat';
 import { Outstanding, Statement } from './TakhmeenReports';
 
 var SEL = 'select=*,mumin:mumin_data(name,its_number),year:fmb_takhmeen_year(label)';
@@ -102,6 +102,30 @@ function ReceiptList(props) {
   }
   useEffect(function () { load(); }, [props.refresh]);
 
+  async function exportAll() {
+    try {
+      var all = await dbGetAll('fmb_receipt?order=id.desc&' + SEL);
+      var filtered = all.filter(function (r) {
+        if (type && r.receipt_type !== type) return false;
+        var t = q.trim().toLowerCase();
+        if (!t) return true;
+        var m = r.mumin || {};
+        return String(r.receipt_no || '').toLowerCase().indexOf(t) >= 0 ||
+          String(m.name || '').toLowerCase().indexOf(t) >= 0 ||
+          String(m.its_number || '').indexOf(t) >= 0;
+      });
+      var data = [['Receipt No', 'Date', 'ITS', 'Name', 'Type', 'Year', 'Amount', 'Payment Mode', 'Bank', 'Reference', 'Narration', 'Received By', 'Cancelled At', 'Cancellation Reason']];
+      filtered.forEach(function (r) {
+        var m = r.mumin || {};
+        data.push([r.receipt_no, r.receipt_date, m.its_number, m.name, r.receipt_type,
+          r.year && r.year.label, r.amount, modeLabel(r.payment_mode), r.bank_name,
+          r.reference_no, r.narration, r.received_by, r.cancelled_at, r.cancel_reason]);
+      });
+      downloadCsv('fmb-all-receipts.csv', data);
+      f.setMsg('Exported ' + filtered.length + ' receipt records');
+    } catch (e) { f.setMsg(e.message); }
+  }
+
   async function cancel(r) {
     var why = window.prompt('Reason for cancelling receipt ' + r.receipt_no + '?');
     if (!why) return;
@@ -124,6 +148,7 @@ function ReceiptList(props) {
         <select value={type} onChange={function (e) { setType(e.target.value); }}>
           <option value="">All types</option><option value="takhmeen">Takhmeen</option><option value="niyaz">Niyaz</option><option value="voluntary">Voluntary</option>
         </select>
+        <button onClick={exportAll}>Export all receipts CSV</button>
       </div>
       <table>
         <thead><tr><th>Receipt</th><th>Date</th><th>Name</th><th>Towards</th><th>Amount</th><th>Mode</th><th></th></tr></thead>
