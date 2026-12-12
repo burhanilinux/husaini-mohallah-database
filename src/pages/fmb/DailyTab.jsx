@@ -36,7 +36,7 @@ export default function DailyTab() {
       var dm = {};
       del.forEach(function (x) { dm[x.enrollment_id] = x; });
       setRows(enr.map(function (e) { return { e: e, d: dm[e.id] || null }; }));
-      var menus = await dbGet('fmb_menu?menu_date=eq.' + date + '&select=id,menu_date,dishes:fmb_menu_dish(sort_order,dish:fmb_dish(name),quantities:fmb_dish_quantity(thali_type_id,quantity))');
+      var menus = await dbGet('fmb_menu?menu_date=eq.' + date + '&select=id,menu_date,notes,dishes:fmb_menu_dish(sort_order,dish:fmb_dish(name),quantities:fmb_dish_quantity(thali_type_id,quantity))');
       setMenu(menus[0] || null);
       setStopped(await dbGet('fmb_stop_request?deleted_at=is.null&from_date=lte.' + date + '&to_date=gte.' + date + '&select=id,enrollment:fmb_enrollment(type:fmb_thali_type(name))'));
     } catch (e) { f.setMsg(e.message); }
