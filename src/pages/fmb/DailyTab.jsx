@@ -45,6 +45,15 @@ export default function DailyTab() {
 
   function sectorOf(r) { return (r.e.mumin || {})[MUMIN.sector]; }
 
+  function shareMenu() {
+    if (!menu) { f.setMsg('No menu saved for this date'); return; }
+    var names = (menu.dishes || []).slice().sort(function (a, b) { return a.sort_order - b.sort_order; })
+      .map(function (md) { return md.dish && md.dish.name ? md.dish.name : ''; }).filter(Boolean);
+    var message = 'Faizul Mawaid Burhaniyah - Husaini Mohallah\\nMenu for ' + date + '\\n' + names.map(function (name) { return '- ' + name; }).join('\\n');
+    if (menu.notes) message += '\\nNotes: ' + menu.notes;
+    window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+  }
+
   async function generate() {
     var missing = rows.filter(function (r) { return !r.d; }).map(function (r) { return { delivery_date: date, enrollment_id: r.e.id }; });
     if (!missing.length) { f.setMsg('Delivery list already generated'); return; }
@@ -122,6 +131,7 @@ export default function DailyTab() {
           <b>Total thalis: {rows.length}</b>
           <button className="pri" onClick={generate}>Generate delivery list</button>
           <button onClick={printSheet}>Print delivery sheet</button>
+          <button onClick={shareMenu} disabled={!menu}>Share menu on WhatsApp</button>
         </div>
         <Chips title="By size" data={tally(rows, function (r) { return r.e.type && r.e.type.name; })} />
         <div className="fmb-row"><b>Dish quantities to prepare</b>
