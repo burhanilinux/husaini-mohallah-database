@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { dbGet, dbPost, dbPatch, MUMIN, today } from './fmbApi';
+import { dbGetAll, dbPost, dbPatch, MUMIN, today } from './fmbApi';
 import { useFmb } from './FmbContext';
 
 export default function StopTab() {
@@ -14,8 +14,8 @@ export default function StopTab() {
   var mm = 'mumin:mumin_data(' + MUMIN.name + ',' + MUMIN.its + ')';
   async function load() {
     try {
-      setEnr(await dbGet('fmb_enrollment?deleted_at=is.null&select=id,thali_no,' + mm + '&order=thali_no'));
-      setRows(await dbGet('fmb_stop_request?deleted_at=is.null&order=from_date.desc&limit=300&select=*,enrollment:fmb_enrollment(thali_no,' + mm + ',type:fmb_thali_type(name))'));
+      setEnr(await dbGetAll('fmb_enrollment?deleted_at=is.null&select=id,thali_no,' + mm + '&order=thali_no'));
+      setRows(await dbGetAll('fmb_stop_request?deleted_at=is.null&order=from_date.desc&select=*,enrollment:fmb_enrollment(thali_no,' + mm + ',type:fmb_thali_type(name))'));
     } catch (e) { f.setMsg(e.message); }
   }
   useEffect(function () { load(); }, []);
