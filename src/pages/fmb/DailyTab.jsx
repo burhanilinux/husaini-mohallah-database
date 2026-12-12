@@ -49,8 +49,8 @@ export default function DailyTab() {
     if (!menu) { f.setMsg('No menu saved for this date'); return; }
     var names = (menu.dishes || []).slice().sort(function (a, b) { return a.sort_order - b.sort_order; })
       .map(function (md) { return md.dish && md.dish.name ? md.dish.name : ''; }).filter(Boolean);
-    var message = 'Faizul Mawaid Burhaniyah - Husaini Mohallah\\nMenu for ' + date + '\\n' + names.map(function (name) { return '- ' + name; }).join('\\n');
-    if (menu.notes) message += '\\nNotes: ' + menu.notes;
+    var message = 'Faizul Mawaid Burhaniyah - Husaini Mohallah\nMenu for ' + date + '\n' + names.map(function (name) { return '- ' + name; }).join('\n');
+    if (menu.notes) message += '\nNotes: ' + menu.notes;
     window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
   }
 
