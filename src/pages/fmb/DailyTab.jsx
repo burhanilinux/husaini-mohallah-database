@@ -21,6 +21,7 @@ export default function DailyTab() {
   var [date, setDate] = useState(today());
   var [rows, setRows] = useState([]);
   var [stopped, setStopped] = useState([]);
+  var [menu, setMenu] = useState(null);
   var [sector, setSector] = useState('');
   var [bulk, setBulk] = useState('');
 
@@ -35,12 +36,23 @@ export default function DailyTab() {
       var dm = {};
       del.forEach(function (x) { dm[x.enrollment_id] = x; });
       setRows(enr.map(function (e) { return { e: e, d: dm[e.id] || null }; }));
+      var menus = await dbGet('fmb_menu?menu_date=eq.' + date + '&select=id,menu_date,notes,dishes:fmb_menu_dish(sort_order,dish:fmb_dish(name),quantities:fmb_dish_quantity(thali_type_id,quantity))');
+      setMenu(menus[0] || null);
       setStopped(await dbGet('fmb_stop_request?deleted_at=is.null&from_date=lte.' + date + '&to_date=gte.' + date + '&select=id,enrollment:fmb_enrollment(type:fmb_thali_type(name))'));
     } catch (e) { f.setMsg(e.message); }
   }
   useEffect(function () { load(); }, [date]);
 
   function sectorOf(r) { return (r.e.mumin || {})[MUMIN.sector]; }
+
+  function shareMenu() {
+    if (!menu) { f.setMsg('No menu saved for this date'); return; }
+    var names = (menu.dishes || []).slice().sort(function (a, b) { return a.sort_order - b.sort_order; })
+      .map(function (md) { return md.dish && md.dish.name ? md.dish.name : ''; }).filter(Boolean);
+    var message = 'Faizul Mawaid Burhaniyah - Husaini Mohallah\nMenu for ' + date + '\n' + names.map(function (name) { return '- ' + name; }).join('\n');
+    if (menu.notes) message += '\nNotes: ' + menu.notes;
+    window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+  }
 
   async function generate() {
     var missing = rows.filter(function (r) { return !r.d; }).map(function (r) { return { delivery_date: date, enrollment_id: r.e.id }; });
@@ -98,6 +110,18 @@ export default function DailyTab() {
 
   var status = tally(rows.filter(function (r) { return r.d; }), function (r) { return r.d.status; });
   var stoppedBy = tally(stopped, function (s) { return s.enrollment && s.enrollment.type ? s.enrollment.type.name : '?'; });
+  var dishTotals = {};
+  if (menu && Array.isArray(menu.dishes)) {
+    menu.dishes.slice().sort(function (a, b) { return a.sort_order - b.sort_order; }).forEach(function (md) {
+      var name = md.dish && md.dish.name ? md.dish.name : 'Dish';
+      var total = 0;
+      (md.quantities || []).forEach(function (q) {
+        var count = rows.filter(function (r) { return Number(r.e.thali_type_id) === Number(q.thali_type_id); }).length;
+        total += count * Number(q.quantity || 0);
+      });
+      dishTotals[name] = (dishTotals[name] || 0) + total;
+    });
+  }
 
   return (
     <div>
@@ -107,8 +131,13 @@ export default function DailyTab() {
           <b>Total thalis: {rows.length}</b>
           <button className="pri" onClick={generate}>Generate delivery list</button>
           <button onClick={printSheet}>Print delivery sheet</button>
+          <button onClick={shareMenu} disabled={!menu}>Share menu on WhatsApp</button>
         </div>
         <Chips title="By size" data={tally(rows, function (r) { return r.e.type && r.e.type.name; })} />
+        <div className="fmb-row"><b>Dish quantities to prepare</b>
+          {!menu && <span className="fmb-hint">No menu saved for this date.</span>}
+          {menu && Object.keys(dishTotals).map(function (name) { return <span key={name} className="chip">{name}: {dishTotals[name]}</span>; })}
+        </div>
         <Chips title="By sector" data={tally(rows, sectorOf)} />
         <Chips title="Status" data={status} />
         <Chips title="Stopped today" data={stoppedBy} />
