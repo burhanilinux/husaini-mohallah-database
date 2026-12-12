@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { dbGet, dbPost, dbPatch, MUMIN, mSelect, today } from './fmbApi';
+import { dbGet, dbGetAll, dbPost, dbPatch, MUMIN, mSelect, today } from './fmbApi';
 import { useFmb } from './FmbContext';
 
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -16,7 +16,7 @@ export default function EnrollmentTab() {
 
   async function load() {
     try {
-      setRows(await dbGet('fmb_enrollment?deleted_at=is.null&select=*,' + mSelect() + ',type:fmb_thali_type(name)&order=thali_no'));
+      setRows(await dbGetAll('fmb_enrollment?deleted_at=is.null&select=*,' + mSelect() + ',type:fmb_thali_type(name)&order=thali_no'));
     } catch (e) { f.setMsg(e.message); }
   }
   useEffect(function () { load(); }, []);
