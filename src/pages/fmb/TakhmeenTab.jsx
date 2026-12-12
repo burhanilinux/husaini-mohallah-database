@@ -4,6 +4,13 @@ import { useFmb } from './FmbContext';
 import MemberPicker from './MemberPicker';
 import { money, printReceipt, modeLabel, MODE_LIST, typeLabel, downloadCsv } from './fmbFormat';
 import { Outstanding, Statement } from './TakhmeenReports';
+import { getSession, logActivity } from '../../lib/supabase';
+
+function auditFmb(action, entityType, entityName) {
+  var session = getSession();
+  var email = session && session.user ? session.user.email : 'Unknown';
+  return logActivity(action, entityType, entityName, email);
+}
 
 var SEL = 'select=*,mumin:mumin_data(name,its_number),year:fmb_takhmeen_year(label)';
 
@@ -53,7 +60,9 @@ function ReceiptEntry(props) {
         amount: amt, payment_mode: form.payment_mode, bank_name: form.bank_name || null,
         reference_no: form.reference_no || null, narration: form.narration || null, received_by: form.received_by || null
       }]);
-      setSaved(res[0]); f.setMsg('');
+      setSaved(res[0]);
+      await auditFmb('Created FMB receipt', 'fmb_receipt', res[0].receipt_no || String(res[0].id));
+      f.setMsg('');
       setForm(Object.assign({}, form, { amount: '', reference_no: '', narration: '' }));
       loadBal(); props.onSaved();
     } catch (e) { f.setMsg(e.message); }
@@ -129,7 +138,7 @@ function ReceiptList(props) {
   async function cancel(r) {
     var why = window.prompt('Reason for cancelling receipt ' + r.receipt_no + '?');
     if (!why) return;
-    try { await dbPatch('fmb_receipt?id=eq.' + r.id, { cancelled_at: new Date().toISOString(), cancel_reason: why }); load(); } catch (e) { f.setMsg(e.message); }
+    try { await dbPatch('fmb_receipt?id=eq.' + r.id, { cancelled_at: new Date().toISOString(), cancel_reason: why }); await auditFmb('Cancelled FMB receipt: ' + why, 'fmb_receipt', r.receipt_no || String(r.id)); load(); } catch (e) { f.setMsg(e.message); }
   }
 
   var shown = rows.filter(function (r) {
@@ -185,6 +194,7 @@ function Setup(props) {
     if (!picked || !year || amount === '') { f.setMsg('Pick a member, a year and an amount'); return; }
     try {
       await dbPost('fmb_takhmeen?on_conflict=year_id,mumin_id', [{ year_id: Number(year), mumin_id: picked.id, amount: Number(amount) }], 'return=minimal,resolution=merge-duplicates');
+      await auditFmb('Updated FMB Takhmeen amount to Rs. ' + amount, 'fmb_takhmeen', picked.name + ' / ' + picked.its_number);
       f.setMsg('Takhmeen saved for ' + picked.name); setPicked(null);
     } catch (e) { f.setMsg(e.message); }
   }
@@ -198,6 +208,7 @@ function Setup(props) {
         if (!seen[e.mumin_id]) { seen[e.mumin_id] = 1; rows.push({ year_id: Number(year), mumin_id: e.mumin_id, amount: Number(amount) }); }
       });
       var done = await dbPost('fmb_takhmeen?on_conflict=year_id,mumin_id', rows, 'return=representation,resolution=ignore-duplicates');
+      await auditFmb('Applied FMB Takhmeen to ' + done.length + ' families', 'fmb_takhmeen', 'Year ID ' + year);
       f.setMsg(done.length + ' families added; ' + (rows.length - done.length) + ' already had Takhmeen for this year');
     } catch (e) { f.setMsg(e.message); }
   }
