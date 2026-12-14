@@ -1,0 +1,176 @@
+/* animations.css — drop-in motion layer for Husaini Mohallah Database.
+   Pure CSS: no component changes. Import AFTER mobile.css in App.jsx. */
+
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* ── Keyframes ───────────────────────────────────────────── */
+@keyframes am-fade-up   { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes am-fade-in   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes am-pop       { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes am-sheet-up  { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes am-slide-in  { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes am-bar       { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes am-shimmer   { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes am-float     { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes am-glow      { 0%, 100% { box-shadow: 0 0 0 0 rgba(201,168,76,.0); } 50% { box-shadow: 0 0 22px 2px rgba(201,168,76,.18); } }
+@keyframes am-pulse-dot { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.55); } 70% { box-shadow: 0 0 0 7px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+
+/* ── Page transitions ────────────────────────────────────
+   App.jsx remounts the page on navigation (ErrorBoundary key=page),
+   so this replays on every page change. */
+.main > div,
+.main > section { animation: am-fade-up .45s var(--ease-out) backwards; }
+
+.page-hdr { animation: am-slide-in .5s var(--ease-out) backwards; }
+
+/* ── Staggered cards & stats ─────────────────────────────── */
+.main .stat-card,
+.main .umoor-card,
+.main .fam-card,
+.main .survey-stat,
+.main .reminder-card { animation: am-fade-up .5s var(--ease-out) backwards; }
+
+.stats-grid > :nth-child(1), .survey-stat-grid > :nth-child(1), .umoor-grid > :nth-child(1) { animation-delay: .03s; }
+.stats-grid > :nth-child(2), .survey-stat-grid > :nth-child(2), .umoor-grid > :nth-child(2) { animation-delay: .08s; }
+.stats-grid > :nth-child(3), .survey-stat-grid > :nth-child(3), .umoor-grid > :nth-child(3) { animation-delay: .13s; }
+.stats-grid > :nth-child(4), .survey-stat-grid > :nth-child(4), .umoor-grid > :nth-child(4) { animation-delay: .18s; }
+.stats-grid > :nth-child(5), .survey-stat-grid > :nth-child(5), .umoor-grid > :nth-child(5) { animation-delay: .23s; }
+.stats-grid > :nth-child(6), .survey-stat-grid > :nth-child(6), .umoor-grid > :nth-child(6) { animation-delay: .28s; }
+.stats-grid > :nth-child(7), .umoor-grid > :nth-child(7) { animation-delay: .33s; }
+.stats-grid > :nth-child(8), .umoor-grid > :nth-child(8) { animation-delay: .38s; }
+.umoor-grid > :nth-child(n+9) { animation-delay: .42s; }
+
+.main .card { animation: am-fade-up .5s var(--ease-out) .06s backwards; }
+
+/* Hover lift */
+.stat-card, .umoor-card, .fam-card, .survey-stat {
+  transition: transform .25s var(--ease-out), border-color .25s, box-shadow .25s, background .25s;
+}
+.stat-card:hover, .survey-stat:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,0,0,.35); border-color: rgba(201,168,76,.3); }
+.umoor-card:hover, .fam-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+
+/* ── Progress / chart bars grow in ───────────────────────── */
+div[style*="height: 7px"] > div,
+div[style*="height: 9px"] > div,
+.survey-progress-track span,
+.survey-sector-progress-track span {
+  transform-origin: left center;
+  animation: am-bar .9s var(--ease-out) .25s backwards;
+}
+
+/* ── Table rows (first 15 only, to stay fast on 1,500 rows) ── */
+tbody tr:nth-child(-n+15) { animation: am-fade-in .4s var(--ease-out) backwards; }
+tbody tr:nth-child(1)  { animation-delay: .02s; }
+tbody tr:nth-child(2)  { animation-delay: .04s; }
+tbody tr:nth-child(3)  { animation-delay: .06s; }
+tbody tr:nth-child(4)  { animation-delay: .08s; }
+tbody tr:nth-child(5)  { animation-delay: .10s; }
+tbody tr:nth-child(6)  { animation-delay: .12s; }
+tbody tr:nth-child(7)  { animation-delay: .14s; }
+tbody tr:nth-child(8)  { animation-delay: .16s; }
+tbody tr:nth-child(n+9) { animation-delay: .18s; }
+td { transition: background .2s; }
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.nav-item { transition: background .2s, color .2s, border-color .2s, transform .2s var(--ease-out), padding-left .2s var(--ease-out); }
+@media (min-width: 768px) {
+  .nav-item:hover { transform: translateX(4px); }
+  .nav-item.active { box-shadow: inset 3px 0 0 #c9a84c; }
+  .nav > .nav-item { animation: am-slide-in .45s var(--ease-out) backwards; }
+  .nav > .nav-item:nth-of-type(1) { animation-delay: .04s; }
+  .nav > .nav-item:nth-of-type(2) { animation-delay: .07s; }
+  .nav > .nav-item:nth-of-type(3) { animation-delay: .10s; }
+  .nav > .nav-item:nth-of-type(4) { animation-delay: .13s; }
+  .nav > .nav-item:nth-of-type(5) { animation-delay: .16s; }
+  .nav > .nav-item:nth-of-type(6) { animation-delay: .19s; }
+  .nav > .nav-item:nth-of-type(7) { animation-delay: .22s; }
+  .nav > .nav-item:nth-of-type(8) { animation-delay: .25s; }
+  .nav > .nav-item:nth-of-type(n+9) { animation-delay: .28s; }
+}
+.sb-logo img { transition: transform .5s var(--ease-spring); }
+.sb-logo img:hover { transform: scale(1.06) rotate(-2deg); }
+.cloud-badge { animation: am-glow 3.5s ease-in-out infinite; }
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.btn, .login-btn, .signout-btn, .year-tab, .ie-tab {
+  transition: background .2s, border-color .2s, color .2s, transform .15s var(--ease-out), box-shadow .2s;
+}
+.btn:hover:not(:disabled), .login-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 6px 18px rgba(201,168,76,.28); }
+.btn:active:not(:disabled), .login-btn:active:not(:disabled) { transform: translateY(0) scale(.97); }
+
+/* Inputs */
+input, select, textarea { transition: border-color .2s, box-shadow .2s, background .2s; }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(201,168,76,.12); }
+
+/* ── Modals, overlays, previews ──────────────────────────── */
+.modal-overlay, .preview-overlay, .lightbox { animation: am-fade-in .25s ease-out backwards; }
+.modal, .ie-modal, .preview-box, .file-preview-box { animation: am-pop .35s var(--ease-spring) backwards; }
+.lightbox img { animation: am-pop .4s var(--ease-spring) backwards; }
+.preview-field, .preview-family-chip { animation: am-fade-up .4s var(--ease-out) backwards; transition: transform .2s var(--ease-out), border-color .2s; }
+.preview-family-chip:hover { transform: translateX(3px); }
+.preview-avatar { transition: transform .4s var(--ease-spring); }
+.preview-avatar:hover { transform: scale(1.08); }
+
+@media (max-width: 767px) {
+  .modal, .preview-box { animation: am-sheet-up .38s var(--ease-out) backwards; }
+}
+
+/* ── Feedback ────────────────────────────────────────────── */
+.toast { animation: slideIn .35s var(--ease-spring); }
+.err-banner, .form-err-box, .survey-alert, .login-err, .vajebaat-notice { animation: am-fade-up .3s var(--ease-out) backwards; }
+.network-dot { animation: am-pulse-dot 2s infinite; }
+.network-offline .network-dot { animation: none; }
+.loading { animation: am-fade-in .4s ease-out; }
+.empty-icon { animation: am-float 3.2s ease-in-out infinite; }
+
+/* Skeleton shimmer for "Loading module…" cards */
+[role="status"].card {
+  background-image: linear-gradient(90deg, transparent 0%, rgba(201,168,76,.07) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: am-shimmer 1.6s linear infinite;
+}
+
+/* ── Login screen ────────────────────────────────────────── */
+.login-page { background: radial-gradient(ellipse at 50% 0%, rgba(201,168,76,.10), transparent 60%), #0d1117; }
+.login-box { animation: am-pop .7s var(--ease-spring) backwards; }
+.login-logo img { animation: am-float 4s ease-in-out infinite, am-fade-in 1s ease-out backwards; }
+.login-field { animation: am-fade-up .5s var(--ease-out) backwards; }
+.login-field:nth-of-type(1) { animation-delay: .25s; }
+.login-field:nth-of-type(2) { animation-delay: .35s; }
+.login-btn { animation: am-fade-up .5s var(--ease-out) .45s backwards; }
+
+/* ── Search dropdowns ────────────────────────────────────── */
+.gsearch-results, .dash-search-results { animation: am-fade-up .22s var(--ease-out) backwards; }
+.gsearch-item, .dash-search-item { transition: background .15s, padding-left .2s var(--ease-out); }
+.gsearch-item:hover, .dash-search-item:hover { padding-left: 20px; }
+
+/* ── Avatars & misc polish ───────────────────────────────── */
+.mumin-avatar-sm { transition: transform .25s var(--ease-spring); }
+.clickable-row:hover .mumin-avatar-sm { transform: scale(1.15); }
+.badge { transition: transform .2s var(--ease-spring); }
+.badge:hover { transform: scale(1.06); }
+.upload-zone, .drop-zone { transition: all .25s var(--ease-out); }
+.upload-zone:hover, .drop-zone:hover { transform: translateY(-2px); }
+
+/* Smooth scrolling + nicer scrollbar */
+html { scroll-behavior: smooth; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: rgba(201,168,76,.25); border-radius: 9px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(201,168,76,.45); }
+
+/* ── Respect user settings & never animate printing ──────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media print {
+  *, *::before, *::after { animation: none !important; transition: none !important; transform: none !important; }
+}
