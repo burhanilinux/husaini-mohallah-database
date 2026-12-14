@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import "./App.css";
 import "./mobile.css";
+import "./animations.css";
 import "./print.css";
 import "./pages/VajebaatPage.css";
 import { AppProvider, useAppContext } from "./context/AppContext.jsx";
