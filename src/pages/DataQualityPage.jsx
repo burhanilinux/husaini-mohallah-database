@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 import { useAppContext } from "../context/AppContext.jsx";
 import { getExtendedProfile } from "../lib/muminProfile.js";
+import { toXLS } from "../lib/utils.js";
 
 export function DataQualityPage() {
   var ctx = useAppContext();
   var muminData = ctx.muminData || [];
   var [filter, setFilter] = useState("all");
+  var [severity, setSeverity] = useState("all");
+  var [query, setQuery] = useState("");
 
   var analysis = useMemo(function () {
     var out = [];
@@ -74,7 +77,36 @@ export function DataQualityPage() {
     ["missing_its", "Missing ITS"], ["missing_name", "Missing name"], ["no_sector", "No sector"],
     ["missing_blood_group", "Missing blood group"], ["not_data_verified", "Data not verified"], ["photo_not_verified", "Photo not verified"],
   ];
-  var filtered = filter === "all" ? analysis.out : analysis.out.filter(function (x) { return x.type === filter; });
+  var filtered = analysis.out.filter(function (x) {
+    if (filter !== "all" && x.type !== filter) return false;
+    var criticalIssue = x.type === "invalid_hof" || x.type === "duplicate_its" || x.type === "duplicate_hof_its";
+    if (severity === "critical" && !criticalIssue) return false;
+    if (severity === "other" && criticalIssue) return false;
+    var q = query.trim().toLowerCase();
+    if (!q) return true;
+    return [x.label, x.detail, x.m.name, x.m.its_number, x.m.its_id, x.m.area_sector, x.m.family_id]
+      .some(function (value) { return String(value == null ? "" : value).toLowerCase().indexOf(q) >= 0; });
+  }).sort(function (a, b) {
+    var aCritical = a.type === "invalid_hof" || a.type === "duplicate_its" || a.type === "duplicate_hof_its";
+    var bCritical = b.type === "invalid_hof" || b.type === "duplicate_its" || b.type === "duplicate_hof_its";
+    return Number(bCritical) - Number(aCritical) || String(a.m.name || "").localeCompare(String(b.m.name || ""));
+  });
+
+  function exportIssues() {
+    toXLS(filtered.map(function (x) {
+      var source = x.m.source_data || {};
+      return {
+        severity: x.type === "invalid_hof" || x.type === "duplicate_its" || x.type === "duplicate_hof_its" ? "Critical" : "Review",
+        issue: x.label,
+        its: x.m.its_number || x.m.its_id || "",
+        name: x.m.name || "",
+        family: x.m.family_id || "",
+        hof_id: source.HOF_ID || "",
+        sector: x.m.area_sector || "",
+        details: x.detail,
+      };
+    }), ["severity", "issue", "its", "name", "family", "hof_id", "sector", "details"], "Data-Quality-Issues");
+  }
 
   var critical = (analysis.counts.invalid_hof || 0) + (analysis.counts.duplicate_its || 0) + (analysis.counts.duplicate_hof_its || 0);
   var complete = Math.max(0, analysis.rows.length - new Set(analysis.out.map(function (x) { return x.m.id; })).size);
@@ -83,7 +115,7 @@ export function DataQualityPage() {
   return <div>
     <div className="page-hdr">
       <div className="page-title">Data Quality Dashboard</div>
-      <div className="page-sub">Review duplicates, missing information and HOF relationships before they affect reports</div>
+      <div className="page-sub">Find, prioritize, and export duplicate, missing information, and HOF relationship issues</div>
     </div>
 
     <div className="stats-grid">
@@ -97,10 +129,17 @@ export function DataQualityPage() {
       <div className="card-hdr">
         <span className="card-title">Quality Issues ({filtered.length})</span>
         <div className="results-toolbar">
+          <input aria-label="Search quality issues" placeholder="Search name, ITS, sector…" value={query} onChange={function (e) { setQuery(e.target.value); }} style={{ width: 220 }} />
+          <select aria-label="Filter by severity" value={severity} onChange={function (e) { setSeverity(e.target.value); }} style={{ width: 140 }}>
+            <option value="all">All severity</option>
+            <option value="critical">Critical only</option>
+            <option value="other">Review items</option>
+          </select>
           <select value={filter} onChange={function (e) { setFilter(e.target.value); }} style={{ width: 230 }}>
             <option value="all">All issues</option>
             {categories.map(function (c) { return <option key={c[0]} value={c[0]}>{c[1]} ({analysis.counts[c[0]] || 0})</option>; })}
           </select>
+          <button className="btn btn-ghost btn-sm" onClick={exportIssues} disabled={!filtered.length}>Export results</button>
         </div>
       </div>
       {filtered.length === 0 ? <div className="empty"><div className="empty-icon">✓</div><div>No issues found for this filter.</div></div> : (
@@ -108,8 +147,9 @@ export function DataQualityPage() {
           <table><thead><tr><th>Issue</th><th>ITS</th><th>Name</th><th>Family</th><th>HOF ID</th><th>Sector</th><th>Details</th><th>Action</th></tr></thead>
           <tbody>{filtered.slice(0, 1000).map(function (x, i) {
             var source = x.m.source_data || {};
+            var criticalIssue = x.type === "invalid_hof" || x.type === "duplicate_its" || x.type === "duplicate_hof_its";
             return <tr key={String(x.m.id) + "-" + x.type + "-" + i}>
-              <td><span className="badge" style={{ color: "#f59e0b" }}>{x.label}</span></td>
+              <td><span className="badge" style={{ color: criticalIssue ? "#f87171" : "#f59e0b" }}>{criticalIssue ? "Critical · " : "Review · "}{x.label}</span></td>
               <td><span className="file-no">{x.m.its_number || x.m.its_id || "—"}</span></td>
               <td style={{ fontWeight: 500 }}>{x.m.name || "—"}</td>
               <td>{x.m.family_id || "—"}</td>
