@@ -400,10 +400,10 @@ export function AppProvider({ children }) {
         ? backup.tables.mumin_data : (backup.mumin_data || []);
       var fileRows = backup.tables && Array.isArray(backup.tables.umoor_files)
         ? backup.tables.umoor_files : (backup.umoor_files || []);
-      if (!window.confirm("Safe restore will ADD missing Mumin identities and Umoor files only. Existing records will not be overwritten or deleted. Related module rows and uploaded file contents are retained in the snapshot but are not auto-restored. Continue?")) return;
+      if (!Array.isArray(memberRows) || !Array.isArray(fileRows)) throw new Error("The backup's Mumin or Umoor file list is not valid.");
 
-      // Read only identity keys first. Never restore a Mumin without its ITS
-      // identity, and never insert a duplicate against either unique ITS field.
+      // Preflight first so the administrator can review the planned additions
+      // and skips before confirming any write.
       var existing = await sbGet("mumin_data", "select=its_id,its_number");
       var knownIds = {}, knownNumbers = {};
       (existing || []).forEach(function (m) {
@@ -434,6 +434,32 @@ export function AppProvider({ children }) {
         knownIds[itsId] = true;
         knownNumbers[number] = true;
       });
+
+      var existingFiles = await sbGet("umoor_files", "select=file_no");
+      var knownFileNos = {};
+      (existingFiles || []).forEach(function (f) { if (f.file_no) knownFileNos[String(f.file_no).trim()] = true; });
+      var fileCandidates = [], skippedFiles = 0, failedFiles = 0;
+      fileRows.forEach(function (sourceFile) {
+        var fileNo = String(sourceFile.file_no || "").trim();
+        if (!fileNo) { failedFiles++; return; }
+        if (knownFileNos[fileNo]) { skippedFiles++; return; }
+        knownFileNos[fileNo] = true;
+        fileCandidates.push(Object.assign({}, sourceFile));
+      });
+
+      var unavailableTables = Array.isArray(backup.unavailable_tables) ? backup.unavailable_tables : [];
+      var snapshotTableCount = backup.tables && typeof backup.tables === "object" ? Object.keys(backup.tables).length : 0;
+      var preview = [
+        "Restore preview",
+        "• Add " + pending.length + " Mumin records; skip " + skippedMumin + " matching records; " + failedMumin + " lack a usable ITS identity.",
+        "• Add " + fileCandidates.length + " Umoor files; skip " + skippedFiles + " matching file numbers; " + failedFiles + " have no file number.",
+        "• Restore spouse links after the member rows are added.",
+        "• " + snapshotTableCount + " tables are present in the backup; only Mumin records and Umoor files are restored automatically.",
+        "• Uploaded file contents are not included in database backups.",
+        unavailableTables.length ? "• Tables unavailable when this backup was made: " + unavailableTables.map(function (item) { return item.table || "unknown"; }).join(", ") + "." : "",
+        "Existing records will not be overwritten or deleted. Continue?"
+      ].filter(Boolean).join("\n");
+      if (!window.confirm(preview)) return;
 
       var addedMumin = 0;
       for (var p = 0; p < pending.length; p += 100) {
@@ -469,19 +495,12 @@ export function AppProvider({ children }) {
 
       // File-number identity is the safest available natural key for Umoor
       // records; skip any already present and omit the old internal row id.
-      var existingFiles = await sbGet("umoor_files", "select=file_no");
-      var knownFileNos = {};
-      (existingFiles || []).forEach(function (f) { if (f.file_no) knownFileNos[String(f.file_no).trim()] = true; });
-      var addedFiles = 0, skippedFiles = 0, failedFiles = 0;
-      for (var j = 0; j < fileRows.length; j++) {
-        var sourceFile = Object.assign({}, fileRows[j]);
-        var fileNo = String(sourceFile.file_no || "").trim();
-        if (!fileNo) { failedFiles++; continue; }
-        if (knownFileNos[fileNo]) { skippedFiles++; continue; }
+      var addedFiles = 0;
+      for (var j = 0; j < fileCandidates.length; j++) {
+        var sourceFile = fileCandidates[j];
         delete sourceFile.id;
         try {
           await sbInsert("umoor_files", sourceFile);
-          knownFileNos[fileNo] = true;
           addedFiles++;
         } catch (_fileError) { failedFiles++; }
       }
