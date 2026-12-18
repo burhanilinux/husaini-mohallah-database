@@ -1,57 +1,110 @@
-/* FMB uses the same visual palette and spacing as the main application. */
+/* FMB styles, aligned with the main app (App.css / mobile.css / animations.css).
+   Everything is scoped under .fmb so nothing leaks into other pages. */
 .fmb {
   --fmb-gold: var(--color-brand-gold, #c9a84c);
   --fmb-gold-light: var(--color-brand-gold-lite, #e8c96a);
   --fmb-text: var(--color-brand-text, #e2d9c9);
+  --fmb-cell: #d1c9bb;
   --fmb-muted: var(--color-brand-muted, #6b7280);
-  --fmb-line: rgba(184, 152, 90, .16);
+  --fmb-danger: var(--color-brand-danger, #f87171);
+  --fmb-line: rgba(184, 152, 90, .10);
+  --fmb-line-strong: rgba(201, 168, 76, .20);
   color: var(--fmb-text);
   font-family: var(--font-sans, 'Roboto', sans-serif);
   font-size: 14px;
   min-width: 0;
 }
 
-.fmb .fmb-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
-}
+/* ── Buttons (match .btn / .btn-ghost / .btn-primary / .btn-sm / .btn-danger) ── */
 .fmb button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid var(--fmb-line);
+  padding: 8px 16px;
+  border: 1px solid var(--fmb-line-strong);
   border-radius: 8px;
   background: transparent;
-  color: var(--fmb-text);
+  color: var(--fmb-muted);
   font: inherit;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background .15s, border-color .15s, color .15s;
+  transition: background .2s, border-color .2s, color .2s, transform .15s, box-shadow .2s;
 }
 .fmb button:hover:not(:disabled) {
-  border-color: var(--fmb-gold);
+  border-color: rgba(201, 168, 76, .40);
   color: var(--fmb-gold);
+  transform: translateY(-1px);
 }
-.fmb button:focus-visible, .fmb input:focus-visible, .fmb select:focus-visible {
+.fmb button:active:not(:disabled) { transform: translateY(0) scale(.97); }
+.fmb button:focus-visible {
   outline: 2px solid var(--fmb-gold);
   outline-offset: 2px;
 }
 .fmb button:disabled { opacity: .5; cursor: not-allowed; }
-.fmb button.pri, .fmb .fmb-tabs button.on {
+
+.fmb button.pri {
   background: var(--fmb-gold);
   border-color: var(--fmb-gold);
   color: #0d1117;
   font-weight: 600;
 }
-.fmb button.pri:hover:not(:disabled), .fmb .fmb-tabs button.on:hover {
+.fmb button.pri:hover:not(:disabled) {
   background: var(--fmb-gold-light);
+  border-color: var(--fmb-gold-light);
   color: #0d1117;
+  box-shadow: 0 6px 18px rgba(201, 168, 76, .28);
 }
 
+/* Small buttons: opt-in with class="sm", and automatic inside table rows. */
+.fmb button.sm,
+.fmb td button,
+.fmb .fmb-msg button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.fmb td button + button { margin-left: 6px; }
+
+/* Danger: opt-in with class="danger". */
+.fmb button.danger {
+  border-color: rgba(248, 113, 113, .25);
+  color: var(--fmb-danger);
+}
+.fmb button.danger:hover:not(:disabled) {
+  background: rgba(248, 113, 113, .10);
+  border-color: rgba(248, 113, 113, .45);
+  color: var(--fmb-danger);
+}
+
+/* ── Tabs (match .year-tab pills) ── */
+.fmb .fmb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+.fmb .fmb-tabs button {
+  padding: 7px 18px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--fmb-muted);
+  border-color: rgba(184, 152, 90, .15);
+}
+.fmb .fmb-tabs button:hover:not(.on):not(:disabled) {
+  border-color: rgba(201, 168, 76, .30);
+  color: var(--fmb-gold);
+  transform: none;
+}
+.fmb .fmb-tabs button.on {
+  background: var(--fmb-gold);
+  border-color: var(--fmb-gold);
+  color: #0d1117;
+  font-weight: 500;
+}
+.fmb .fmb-tabs button.on:hover { background: var(--fmb-gold); color: #0d1117; transform: none; }
+
+/* ── Cards (match .card / .card-hdr / .card-title) ── */
 .fmb .fmb-card {
   background: rgba(255, 255, 255, .02);
   border: 1px solid var(--fmb-line);
@@ -60,12 +113,23 @@
   margin-bottom: 24px;
   overflow-x: auto;
   min-width: 0;
+  animation: am-fade-up .5s var(--ease-out, ease-out) .06s backwards;
 }
-.fmb .fmb-card h3 {
-  margin: 0 0 12px;
-  color: var(--fmb-text);
-  font-size: 16px;
+/* First heading acts as the card header bar. */
+.fmb .fmb-card > h3:first-child {
+  margin: -20px -20px 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--fmb-line);
+  font-size: 14px;
   font-weight: 600;
+  color: var(--fmb-text);
+}
+/* Any later heading inside a card is a plain sub-heading. */
+.fmb .fmb-card h3 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fmb-text);
 }
 .fmb .fmb-row {
   display: flex;
@@ -74,25 +138,52 @@
   gap: 10px;
   margin: 10px 0;
 }
-.fmb label { color: var(--fmb-text); }
-.fmb input:not([type=checkbox]):not([type=radio]), .fmb select {
+
+/* ── Labels: undo the global uppercase micro-label style ── */
+.fmb label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fmb-text);
+}
+
+/* ── Inputs (match main app: border + soft glow, no double outline) ── */
+.fmb input:not([type=checkbox]):not([type=radio]),
+.fmb select {
   width: auto;
   max-width: 100%;
   min-width: 0;
   padding: 8px 12px;
-  border: 1px solid var(--fmb-line);
+  border: 1px solid rgba(201, 168, 76, .15);
   border-radius: 8px;
   background: rgba(255, 255, 255, .04);
   color: var(--fmb-text);
   font: inherit;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
 }
-.fmb input[type=checkbox], .fmb input[type=radio] {
+.fmb input:not([type=checkbox]):not([type=radio]):focus,
+.fmb select:focus {
+  border-color: rgba(201, 168, 76, .40);
+  box-shadow: 0 0 0 3px rgba(201, 168, 76, .12);
+}
+.fmb input[type=checkbox],
+.fmb input[type=radio] {
   width: auto;
   height: auto;
   min-height: 0;
   accent-color: var(--fmb-gold);
 }
+.fmb input[type=checkbox]:focus-visible,
+.fmb input[type=radio]:focus-visible {
+  outline: 2px solid var(--fmb-gold);
+  outline-offset: 2px;
+}
 
+/* ── Tables (match main app cell padding, color and borders) ── */
 .fmb table {
   display: table;
   width: 100%;
@@ -104,54 +195,85 @@
 .fmb table tbody { display: table-row-group; min-width: 0; }
 .fmb th, .fmb td {
   text-align: left;
-  padding: 12px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, .05);
+  vertical-align: middle;
 }
 .fmb th {
+  padding: 12px 20px;
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--fmb-muted);
+  border-bottom: 1px solid var(--fmb-line);
 }
-.fmb td { font-size: 13px; color: var(--fmb-text); }
+.fmb td {
+  padding: 13px 20px;
+  font-size: 13px;
+  color: var(--fmb-cell);
+  border-bottom: 1px solid rgba(255, 255, 255, .03);
+}
+.fmb tr:last-child td { border-bottom: none; }
+.fmb tbody tr:hover td { background: rgba(184, 152, 90, .03); }
 .fmb tr.off { opacity: .5; }
+
+/* ── Pickers, chips, hints, messages ── */
 .fmb .fmb-pick {
   padding: 10px 12px;
   margin: 4px 0;
   border: 1px solid var(--fmb-line);
   border-radius: 8px;
   cursor: pointer;
+  transition: border-color .2s, background .2s;
 }
-.fmb .fmb-pick:hover, .fmb .fmb-pick.on {
+.fmb .fmb-pick:hover,
+.fmb .fmb-pick.on {
   border-color: var(--fmb-gold);
   background: rgba(201, 168, 76, .06);
 }
 .fmb .chip {
   display: inline-block;
   padding: 3px 10px;
-  border: 1px solid var(--fmb-line);
+  border: 1px solid var(--fmb-line-strong);
   border-radius: 999px;
   background: rgba(201, 168, 76, .08);
   color: var(--fmb-text);
+  font-size: 12px;
 }
 .fmb .fmb-hint { color: var(--fmb-muted); font-size: 12px; }
+
 .fmb .fmb-msg {
-  padding: 12px;
-  border: 1px solid var(--fmb-line);
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--fmb-line-strong);
+  border-radius: 10px;
   background: rgba(201, 168, 76, .08);
   color: var(--fmb-text);
+  font-size: 13px;
   margin-bottom: 16px;
+  animation: am-fade-up .3s var(--ease-out, ease-out) backwards;
+}
+/* Error variant (matches .err-banner). Add className="fmb-msg err" to use it. */
+.fmb .fmb-msg.err {
+  background: rgba(239, 68, 68, .08);
+  border-color: rgba(239, 68, 68, .20);
+  color: var(--fmb-danger);
 }
 
+/* ── Mobile ── */
 @media (max-width: 767px) {
   .fmb .fmb-tabs { gap: 6px; margin-bottom: 14px; }
   .fmb button { min-height: 42px; }
+  .fmb button.sm,
+  .fmb td button { min-height: 38px; }
   .fmb .fmb-card { padding: 14px; margin-bottom: 14px; }
+  .fmb .fmb-card > h3:first-child { margin: -14px -14px 14px; padding: 12px 14px; }
   .fmb .fmb-row { gap: 8px; }
   .fmb .fmb-row > input:not([type=checkbox]):not([type=radio]),
   .fmb .fmb-row > select { flex: 1 1 140px; }
-  .fmb th, .fmb td { padding: 10px 12px; }
+  .fmb th { padding: 10px 12px; font-size: 9px; }
+  .fmb td { padding: 11px 12px; font-size: 12px; }
   .fmb table { white-space: nowrap; }
 }
