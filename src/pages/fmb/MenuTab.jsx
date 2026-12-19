@@ -11,6 +11,7 @@ export default function MenuTab() {
   var [notes, setNotes] = useState('');
   var [items, setItems] = useState([{ name: '', khidmat: '', q: {} }]);
   var [upcoming, setUpcoming] = useState([]);
+  var [copyDate, setCopyDate] = useState('');
 
   async function loadUpcoming() {
     try {
@@ -18,6 +19,26 @@ export default function MenuTab() {
     } catch (e) { f.setMsg(e.message); }
   }
   useEffect(function () { loadUpcoming(); }, []);
+
+  async function copyMenu() {
+    if (!copyDate) { f.setMsg('Choose the menu date to copy'); return; }
+    try {
+      var found = await dbGet('fmb_menu?menu_date=eq.' + copyDate +
+        '&select=id,khidmat_by_name,khidmat_by_its,notes,dishes:fmb_menu_dish(sort_order,khidmat_by_name,dish:fmb_dish(name),quantities:fmb_dish_quantity(thali_type_id,quantity))');
+      if (!found.length) { f.setMsg('No menu found for ' + copyDate); return; }
+      var source = found[0];
+      var copied = (source.dishes || []).slice().sort(function (a, b) { return a.sort_order - b.sort_order; }).map(function (md) {
+        var q = {};
+        (md.quantities || []).forEach(function (item) { q[item.thali_type_id] = String(item.quantity); });
+        return { name: md.dish && md.dish.name ? md.dish.name : '', khidmat: md.khidmat_by_name || '', q: q };
+      });
+      setItems(copied.length ? copied : [{ name: '', khidmat: '', q: {} }]);
+      setKName(source.khidmat_by_name || '');
+      setKIts(source.khidmat_by_its || '');
+      setNotes(source.notes || '');
+      f.setMsg('Copied menu from ' + copyDate + '. Choose the new date and save.');
+    } catch (e) { f.setMsg(e.message); }
+  }
 
   function setItem(i, key, val) {
     setItems(items.map(function (it, idx) {
@@ -115,6 +136,10 @@ export default function MenuTab() {
     <div>
       <div className="fmb-card">
         <h3>Create menu for a date range</h3>
+        <div className="fmb-row">
+          <label>Copy existing menu <input type="date" value={copyDate} onChange={function (e) { setCopyDate(e.target.value); }} /></label>
+          <button onClick={copyMenu}>Copy menu</button>
+        </div>
         <div className="fmb-row">
           <label>From <input type="date" value={start} onChange={function (e) { setStart(e.target.value); if (e.target.value > end) setEnd(e.target.value); }} /></label>
           <label>To <input type="date" value={end} onChange={function (e) { setEnd(e.target.value); }} /></label>
