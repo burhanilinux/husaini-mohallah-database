@@ -53,6 +53,36 @@ export function printableNotes(notes, include) {
   return include ? (notes || []).filter(function (n) { return n.is_printable; }) : [];
 }
 
+var STAMP_RE = /\s*\[(\d{1,2} [A-Za-z]{3,4} \d{4}, \d{2}:\d{2})\]\s*$/;
+
+export function nowStamp() {
+  var parts = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date());
+  var fields = {};
+  parts.forEach(function (p) { fields[p.type] = p.value; });
+  return fields.day + " " + fields.month + " " + fields.year + ", " + fields.hour + ":" + fields.minute;
+}
+
+export function splitStamp(line) {
+  var s = String(line == null ? "" : line);
+  var m = STAMP_RE.exec(s);
+  return m ? { text: s.slice(0, m.index).trim(), stamp: m[1] } : { text: s.trim(), stamp: "" };
+}
+
+// Preserve unchanged lines, including unstamped lines in older notes.
+export function stampNote(text, previous) {
+  var prev = new Set(String(previous == null ? "" : previous).split(/\r?\n/).map(function (l) { return l.trim(); }));
+  var stamp = nowStamp();
+  return String(text == null ? "" : text).split(/\r?\n/).map(function (line) {
+    var t = line.trim();
+    if (!t || prev.has(t)) return t;
+    var parts = splitStamp(t);
+    return parts.text ? parts.text + " [" + stamp + "]" : "";
+  }).filter(Boolean).join("\n");
+}
+
 // Each non-empty line of a note is one bullet. Leading "-", "*", "•" typed by
 // the user are stripped so they are never doubled up.
 export function noteLines(note) {
@@ -72,6 +102,7 @@ export var REMARKS_CSS =
   ".remark{font-size:1em;line-height:1.35;word-break:break-word;margin-bottom:5px;break-inside:avoid}" +
   ".remark:last-child{margin-bottom:0}" +
   ".remark small{display:block;color:#888;font-size:.75em;margin-bottom:1px}" +
+  ".remark-stamp{font-size:.8em;color:#777;margin-left:3px}" +
   ".remark ul{margin:0;padding-left:1.2em;list-style:disc}.remark li{margin:0 0 1px}";
 
 // Returns "" when there is nothing to print, so callers can always append it.
@@ -79,7 +110,7 @@ export function remarksSectionHtml(notes) {
   if (!notes || !notes.length) return "";
   var items = notes.map(function (n) {
     var d = n.created_at ? new Date(n.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "";
-    return "<div class='remark'><small>" + esc(d) + "</small><ul>" + noteLines(n.note).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></div>";
+    return "<div class='remark'><small>" + esc(d) + "</small><ul>" + noteLines(n.note).map(function (l) { var p = splitStamp(l); return "<li>" + esc(p.text) + (p.stamp ? " <span class='remark-stamp'>· " + esc(p.stamp) + "</span>" : "") + "</li>"; }).join("") + "</ul></div>";
   }).join("");
   return "<div class='section'><div class='section-title'>Remarks</div><div class='remarks'>" + items + "</div></div>";
 }
