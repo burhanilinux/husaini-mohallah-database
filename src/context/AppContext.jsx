@@ -14,7 +14,7 @@ import { deleteDocumentsForMumin } from "../lib/umb.js";
 const MUMIN_LIST_COLS = [
   "id","its_id","its_number","name","dob","age","gender","phone","email","address",
   "area_sector","sub_sector_id","sabil_no","family_id","spouse_its_id","status","photo_url","deleted_at",
-  "occupation","sub_occupation","qualification","languages","hunars","marital_status","blood_group","misaq",
+  "school_institute","occupation","sub_occupation","qualification","languages","hunars","marital_status","blood_group","misaq",
   "city","vatan","nationality","whatsapp_no","housing","type_of_house","data_verification_status",
   "photo_verification_status","quran_sanad","qadambosi_sharaf","raudat_tahera_ziyarat","karbala_ziyarat",
   "ashara_mubaraka","warakatul_tarkhis","last_scanned_event","last_scanned_place",
@@ -646,6 +646,7 @@ export function AppProvider({ children }) {
         address: form.address || "",
         area_sector: form.area_sector || "",
         sabil_no: form.sabil_no || "",
+        school_institute: (form.school_institute || "").trim() || null,
         sub_sector_id: form.sub_sector_id || null,
         status: form.status || "Active",
         photo_url: photoUrl,
@@ -759,6 +760,7 @@ export function AppProvider({ children }) {
           dob: r.dob || null, age: r.dob ? calcAge(r.dob) : (r.age ? Number(r.age) : null), gender: r.gender || "Male",
           phone: r.phone || "", email: r.email || "",
           address: r.address || "", area_sector: r.area_sector || "", sabil_no: r.sabil_no || "", status: r.status || "Active",
+          school_institute: r.school_institute || null,
         });
         ok++;
       } catch (e) {}
