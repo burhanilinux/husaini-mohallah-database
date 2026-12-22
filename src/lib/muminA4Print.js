@@ -61,8 +61,6 @@ export function printMuminA4(m, familyRecord, familyMembers, sectorInfo, photoUr
 
   h += "<div class='section'><div class='section-title'>School / Institute</div><div class='grid'><div class='field full'><div class='label'>Name</div><div class='value'>" + esc(m.school_institute || "—") + "</div></div></div></div>";
 
-  h += "<div class='section'><div class='section-title'>School / Institute</div><div class='grid'>" + field("Name", m.school_institute, true) + "</div></div>";
-
   h += "<div class='section'><div class='section-title'>Community Assignment</div><div class='grid'>";
   h += "<div class='field'><div class='label'>Area Sector</div><div class='value'>" + esc(sectorInfo && sectorInfo.sectorName || m.area_sector || "—") + "</div></div>";
   h += "<div class='field'><div class='label'>Sabil No.</div><div class='value'>" + esc((familyRecord && familyRecord.sabil_no) || m.sabil_no || "—") + "</div></div>";
@@ -396,6 +394,8 @@ export function printMuminA5(m, familyRecord, familyMembers, sectorInfo, photoUr
   h += field("Email", m.email);
   h += field("Address", m.address, true);
   h += "</div></div>";
+
+  h += "<div class='section'><div class='section-title'>School / Institute</div><div class='grid'>" + field("Name", m.school_institute, true) + "</div></div>";
 
   h += "<div class='section'><div class='section-title'>Community Assignment</div><div class='grid'>";
   h += field("Area Sector", (sectorInfo && sectorInfo.sectorName) || m.area_sector);
