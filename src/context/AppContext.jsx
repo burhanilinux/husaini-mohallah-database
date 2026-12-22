@@ -13,7 +13,7 @@ import { deleteDocumentsForMumin } from "../lib/umb.js";
 // source JSON keys used for authoritative HOF family relationships.
 const MUMIN_LIST_COLS = [
   "id","its_id","its_number","name","dob","age","gender","phone","email","address",
-  "area_sector","sub_sector_id","sabil_no","family_id","spouse_its_id","status","photo_url","deleted_at",
+  "school_institute","area_sector","sub_sector_id","sabil_no","family_id","spouse_its_id","status","photo_url","deleted_at",
   "occupation","sub_occupation","qualification","languages","hunars","marital_status","blood_group","misaq",
   "city","vatan","nationality","whatsapp_no","housing","type_of_house","data_verification_status",
   "photo_verification_status","quran_sanad","qadambosi_sharaf","raudat_tahera_ziyarat","karbala_ziyarat",
@@ -644,6 +644,7 @@ export function AppProvider({ children }) {
         phone: form.phone || "",
         email: form.email || "",
         address: form.address || "",
+        school_institute: String(form.school_institute || "").trim() || null,
         area_sector: form.area_sector || "",
         sabil_no: form.sabil_no || "",
         sub_sector_id: form.sub_sector_id || null,
