@@ -169,6 +169,10 @@ export function MuminPreview() {
             </div></div>
           </div>
 
+          <div className="preview-section"><div className="preview-sec-title">School / Institute</div>
+            <div className="preview-field"><div className="preview-field-label">School / Institute Name</div><div className="preview-field-val">{m.school_institute || "—"}</div></div>
+          </div>
+
           <div className="preview-section"><div className="preview-sec-title">Family & HOF · 360° Household View</div>
             <div className="preview-family-top" style={{ display: "grid", gridTemplateColumns: "minmax(120px,.6fr) minmax(180px,1fr) minmax(180px,1.4fr)", gap: 10, marginBottom: 10 }}>
               <div className="preview-field"><div className="preview-field-label">Family ID</div><div className="preview-field-val">{m.family_id || "—"}</div></div>
