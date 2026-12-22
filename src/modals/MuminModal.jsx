@@ -66,6 +66,10 @@ export function MuminModal() {
               <input value={form.address || ""} onChange={function (e) { setForm(function (f) { return Object.assign({}, f, { address: e.target.value }); }); }} />
             </div>
             <div className="form-grp full">
+              <label>School / Institute</label>
+              <input value={form.school_institute || ""} maxLength={200} onChange={function (e) { setForm(function (f) { return Object.assign({}, f, { school_institute: e.target.value }); }); }} placeholder="Name of school, college or institute" />
+            </div>
+            <div className="form-grp full">
               <label>Area Sector</label>
               <input list="area-sector-options" value={form.area_sector || ""} onChange={function (e) { setForm(function (f) { return Object.assign({}, f, { area_sector: e.target.value, sub_sector_id: "" }); }); }} placeholder="e.g. Sector A, Zone 1, etc." />
               <datalist id="area-sector-options">

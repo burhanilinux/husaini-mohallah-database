@@ -48,6 +48,7 @@ var FIELD_OPTIONS=[
   {key:"vatan",label:"Vatan",aliases:["vatan"]},
   {key:"nationality",label:"Nationality",aliases:["nationality"]},
   {key:"jamaat",label:"Jamaat",aliases:["jamaat"]},
+  {key:"schoolInstitute",label:"School / Institute",aliases:["school_institute"]},
   {key:"qualification",label:"Qualification",aliases:["qualification"]},
   {key:"languages",label:"Languages",aliases:["languages","language"]},
   {key:"hunars",label:"Hunars",aliases:["hunars","skills"]},

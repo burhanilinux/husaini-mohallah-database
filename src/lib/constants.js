@@ -11,5 +11,5 @@ export const YEARS = Array.from(
 
 export const MUMIN_COLS = [
   "its_number","name","dob","age","gender",
-  "phone","email","address","area_sector","sabil_no","status",
+  "phone","email","address","area_sector","sabil_no","status","school_institute",
 ];
