@@ -23,6 +23,7 @@ var SYNONYMS = [
   ["familyId", /\bfamily\s*id\b/],
   ["hofId", /\bhof\s*id\b/],
   ["occupation", /\b(occupations?|profession|job)\b/],
+  ["schoolInstitute", /\b(schools?|institutes?|colleges?)\b/],
   ["qualification", /\b(qualifications?|education)\b/],
   ["languages", /\blanguages?\b/],
   ["hunars", /\b(hunars?|skills?)\b/],
