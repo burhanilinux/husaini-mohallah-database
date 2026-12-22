@@ -59,6 +59,10 @@ export function printMuminA4(m, familyRecord, familyMembers, sectorInfo, photoUr
   h += "<div class='field'><div class='label'>Email</div><div class='value'>" + esc(m.email || "—") + "</div></div>";
   h += "<div class='field full'><div class='label'>Address</div><div class='value'>" + esc(m.address || "—") + "</div></div></div></div>";
 
+  h += "<div class='section'><div class='section-title'>School / Institute</div><div class='grid'><div class='field full'><div class='label'>Name</div><div class='value'>" + esc(m.school_institute || "—") + "</div></div></div></div>";
+
+  h += "<div class='section'><div class='section-title'>School / Institute</div><div class='grid'>" + field("Name", m.school_institute, true) + "</div></div>";
+
   h += "<div class='section'><div class='section-title'>Community Assignment</div><div class='grid'>";
   h += "<div class='field'><div class='label'>Area Sector</div><div class='value'>" + esc(sectorInfo && sectorInfo.sectorName || m.area_sector || "—") + "</div></div>";
   h += "<div class='field'><div class='label'>Sabil No.</div><div class='value'>" + esc((familyRecord && familyRecord.sabil_no) || m.sabil_no || "—") + "</div></div>";
@@ -141,7 +145,7 @@ var FULL_PROFILE_SECTIONS = [
   {
     title: "Education & Occupation",
     fields: [
-      ["Qualification", "Qualification"], ["Languages", "Languages"], ["Hunars", "Hunars"],
+      ["School_Institute", "School / Institute"], ["Qualification", "Qualification"], ["Languages", "Languages"], ["Hunars", "Hunars"],
       ["Occupation", "Occupation"], ["Sub_Occupation", "Sub-Occupation"], ["Sub_Occupation2", "Sub-Occupation 2"],
     ],
   },
@@ -210,7 +214,7 @@ export function printMuminFullProfile(m, familyRecord, familyMembers, sectorInfo
     ITS_ID: m.its_number, Full_Name: m.name, Age: m.age, Gender: m.gender,
     Mobile: m.phone, Email: m.email, Address: m.address, Sector: m.area_sector,
     Family_ID: m.family_id, Inactive_Status: m.status || "",
-    Occupation: m.occupation, Sub_Occupation: m.sub_occupation, Qualification: m.qualification,
+    School_Institute: m.school_institute, Occupation: m.occupation, Sub_Occupation: m.sub_occupation, Qualification: m.qualification,
     Languages: m.languages, Hunars: m.hunars, Marital_Status: m.marital_status, Blood_Group: m.blood_group,
     Misaq: m.misaq, City: m.city, Vatan: m.vatan, Nationality: m.nationality, WhatsApp_No: m.whatsapp_no,
     Housing: m.housing, Type_of_House: m.type_of_house, Data_Verifcation_Status: m.data_verification_status,
