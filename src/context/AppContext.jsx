@@ -12,6 +12,7 @@ import { normalizeMuminListRows } from "../lib/muminList";
 import { findMuminByIts } from "../lib/muminIdentity";
 import { getMuminSectorInfo, getSubSectorsForSector, countMumineenInSector, countMumineenInSubSector, countMembersAssignedToSubSectors } from "../lib/muminSector";
 import { findMumineenBySabil } from "../lib/muminSabil";
+import { findFileAttachments } from "../lib/fileAttachments";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
 // source JSON keys used for authoritative HOF family relationships.
@@ -559,7 +560,7 @@ export function AppProvider({ children }) {
 
   // ── Mumin / File modal helpers ─────────────────────────────────
   function getFileAtts(fileId) {
-    return attsData.filter(function (a) { return a.file_id === fileId; });
+    return findFileAttachments(attsData, fileId);
   }
 
   function openModal(type, mode, record) {
