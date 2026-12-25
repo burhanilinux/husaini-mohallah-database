@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { familyPayloads, incharge, organisationEntries, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
+import { familyPayloads, incharge, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { cleanRow, intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -72,10 +72,8 @@ export async function getRecentImports(limit) {
 // `counts` object already computed by analyzeMuminExcel() in the caller,
 // reused here purely for the history log (no need to recompute it).
 export async function syncMuminExcel(rows, meta, progress) {
-  var source = rows.map(cleanRow).filter(function (r) { return intOrNull(r.ITS_ID) !== null; });
+  var source = prepareMuminSyncRows(rows);
   if (!source.length) throw new Error("No valid ITS_ID values were found in the workbook.");
-  var unique = {}; source.forEach(function (r) { unique[intOrNull(r.ITS_ID)] = r; });
-  source = Object.keys(unique).map(function (k) { return unique[k]; });
   function report(stage, done, total) { if (typeof progress === "function") progress({ stage: stage, done: done, total: total }); }
 
   report("Reading existing reference data", 0, source.length);
