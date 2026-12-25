@@ -204,7 +204,7 @@ export function ReportBuilderPage(){
       "<h1>Husaini Mohallah Database</h1><div class='sub'>"+esc(title)+"</div>"+
       "<div class='meta'><span>Records: <b>"+rows.length+"</b> · Sectors: <b>"+sectorKeys.length+"</b></span><span>"+esc(filterBits.length?filterBits.join(" · "):"No filters applied")+"</span><span>Generated: "+esc(new Date().toLocaleString())+"</span></div>"+
       sections+
-      "<div class='foot'><span>Husaini Mohallah Database · Confidential community record</span><span>"+n+" column"+(n===1?"":"s")+"</span></div>"+
+      "<div class='foot'><span>Husaini Mohallah Database · Confidential community record · Not to be shared with anyone without permission from an authorised person</span><span>"+n+" column"+(n===1?"":"s")+"</span></div>"+
       "<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},300)});<\/script></body></html>";
     printHtml(title+" — Husaini Mohallah",doc);
   }
