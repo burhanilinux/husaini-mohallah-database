@@ -1,3 +1,5 @@
+import { cleanRow, intOrNull } from "./excelMuminRow";
+
 export interface ExcelMuminSyncRow {
   [key: string]: unknown;
   ITS_ID?: unknown;
@@ -115,4 +117,21 @@ export function spouseLinkPlan(
     neededIds[spouseLinks[id]] = true;
   });
   return { spouseLinks, spouseIds, neededIds: Object.keys(neededIds) };
+}
+
+
+/**
+ * Normalize Excel rows, discard rows without a valid ITS_ID, and keep the
+ * final row for each ITS_ID. Object-key iteration order is intentionally
+ * preserved to match the existing sync implementation.
+ */
+export function prepareMuminSyncRows(
+  rows: readonly ExcelMuminSyncRow[],
+): ExcelMuminSyncRow[] {
+  const source = rows.map(cleanRow).filter((row) => intOrNull(row.ITS_ID) !== null);
+  const unique: Record<string, ExcelMuminSyncRow> = {};
+  source.forEach((row) => {
+    unique[intOrNull(row.ITS_ID)!] = row;
+  });
+  return Object.keys(unique).map((key) => unique[key]);
 }
