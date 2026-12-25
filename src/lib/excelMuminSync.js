@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
 import { incharge, organisationEntries } from "./excelMuminSyncHelpers.ts";
+import { cleanRow, intOrNull, intOrNullAllowZero, text } from "./excelMuminRow.ts";
 
 export const SOURCE_COLUMNS = [
   "ITS_ID", "HOF_FM_TYPE", "HOF_ID", "Family_ID", "Father_ITS_ID", "Mother_ITS_ID", "Spouse_ITS_ID",
@@ -18,10 +19,6 @@ export const SOURCE_COLUMNS = [
   "Sub_Sector_Incharge_Female_ITSID", "Sub_Sector_Incharge_Female_Name",
 ];
 
-function text(v) { if (v === null || v === undefined) return ""; return String(v).trim(); }
-function intOrNull(v) { var raw = text(v); if (!raw) return null; var n = Number(raw); return Number.isFinite(n) && n !== 0 ? Math.trunc(n) : null; }
-function intOrNullAllowZero(v) { var raw = text(v); if (!raw) return null; var n = Number(raw); return Number.isFinite(n) ? Math.trunc(n) : null; }
-function cleanRow(row) { var out = {}; Object.keys(row || {}).forEach(function (k) { out[k] = row[k] === undefined || row[k] === null ? "" : row[k]; }); return out; }
 
 export async function parseMuminExcel(file) {
   var buffer = await file.arrayBuffer();
