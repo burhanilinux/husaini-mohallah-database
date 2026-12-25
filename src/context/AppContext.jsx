@@ -9,6 +9,7 @@ import { validateMuminForm, validateFileForm, getMuminDuplicateWarnings } from "
 import { buildReportRows } from "../lib/reports.js";
 import { deleteDocumentsForMumin } from "../lib/umb.js";
 import { normalizeMuminListRows } from "../lib/muminList";
+import { findMuminByIts } from "../lib/muminIdentity";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
 // source JSON keys used for authoritative HOF family relationships.
@@ -150,11 +151,7 @@ export function AppProvider({ children }) {
     return subSectorsData.filter(function (s) { return s.sector_id === sectorId; });
   }
   function getMuminByIts(its) {
-    if (its === null || its === undefined || String(its).trim() === "") return null;
-    var wanted = String(its).trim();
-    return muminData.find(function (m) {
-      return String(m.its_number || m.its_id || "").trim() === wanted;
-    }) || null;
+    return findMuminByIts(muminData, its);
   }
   function getSectorInfo(m) {
     if (!m) return null;
