@@ -11,7 +11,7 @@ function esc(value) {
     .replace(/'/g, "&#39;");
 }
 
-function openA4(title, html, targetWindow) {
+function openA4(title, html, _targetWindow) {
   var css = [
     "@page{size:A4;margin:12mm}",
     "*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
@@ -318,7 +318,7 @@ h += "</div>";
 // Layout: header across the top, two columns below.
 //   Left  = photo/name, personal & contact, community assignment
 //   Right = family & HOF with member table
-function openA5(title, html, targetWindow) {
+function openA5(title, html, _targetWindow) {
   var css = [
     "@page{size:A5 landscape;margin:7mm}",
     "*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
