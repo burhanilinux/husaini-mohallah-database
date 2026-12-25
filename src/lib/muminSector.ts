@@ -67,3 +67,27 @@ export function getMuminSectorInfo(
     musaidName: musaid ? (musaid.name || "") : (subSector ? String(subSector.musaid_name || subSector.musaid_its || "") : ""),
   };
 }
+
+/** Return sub-sectors assigned to a sector using the existing strict ID match. */
+export function getSubSectorsForSector<T extends { sector_id?: string | number | null }>(
+  subSectors: readonly T[],
+  sectorId: string | number | null | undefined,
+): T[] {
+  return subSectors.filter((subSector) => subSector.sector_id === sectorId);
+}
+
+/** Count members whose sector label exactly matches the requested name. */
+export function countMumineenInSector<T extends { area_sector?: string | null }>(
+  members: readonly T[],
+  sectorName: string | null | undefined,
+): number {
+  return members.filter((member) => member.area_sector === sectorName).length;
+}
+
+/** Count members whose sub-sector ID exactly matches the requested ID. */
+export function countMumineenInSubSector<T extends { sub_sector_id?: string | number | null }>(
+  members: readonly T[],
+  subSectorId: string | number | null | undefined,
+): number {
+  return members.filter((member) => member.sub_sector_id === subSectorId).length;
+}
