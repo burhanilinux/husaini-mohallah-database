@@ -6,6 +6,7 @@ export interface ExcelMuminSyncRow {
   Family_ID?: unknown;
   HOF_ID?: unknown;
   HOF_FM_TYPE?: unknown;
+  Spouse_ITS_ID?: unknown;
 }
 
 export interface ExcelOrganisationEntry {
@@ -88,4 +89,30 @@ export function familyPayloads(
     }
   });
   return Object.keys(familyMap).map((key) => familyMap[key]);
+}
+
+export interface ExcelSpouseLinkPlan {
+  spouseLinks: Record<string, number>;
+  spouseIds: number[];
+  neededIds: string[];
+}
+
+export function spouseLinkPlan(
+  rows: readonly ExcelMuminSyncRow[],
+): ExcelSpouseLinkPlan {
+  const spouseLinks: Record<string, number> = {};
+  rows.forEach((row) => {
+    const its = intOrNull(row.ITS_ID);
+    const spouse = intOrNull(row.Spouse_ITS_ID);
+    if (its !== null && spouse !== null && spouse !== its) {
+      spouseLinks[its] = spouse;
+    }
+  });
+  const spouseIds = Object.keys(spouseLinks).map(Number);
+  const neededIds: Record<string, boolean> = {};
+  spouseIds.forEach((id) => {
+    neededIds[id] = true;
+    neededIds[spouseLinks[id]] = true;
+  });
+  return { spouseLinks, spouseIds, neededIds: Object.keys(neededIds) };
 }
