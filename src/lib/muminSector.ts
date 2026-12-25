@@ -91,3 +91,15 @@ export function countMumineenInSubSector<T extends { sub_sector_id?: string | nu
 ): number {
   return members.filter((member) => member.sub_sector_id === subSectorId).length;
 }
+
+/** Count members assigned to any of the supplied sub-sector IDs. */
+export function countMembersAssignedToSubSectors<
+  T extends { sub_sector_id?: string | number | null },
+>(
+  members: readonly T[],
+  subSectorIds: readonly (string | number)[],
+): number {
+  return members.filter(
+    (member) => Boolean(member.sub_sector_id) && subSectorIds.indexOf(member.sub_sector_id) >= 0,
+  ).length;
+}
