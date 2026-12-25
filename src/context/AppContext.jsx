@@ -8,7 +8,7 @@ import { getUmoorPrefix, calcAge, downloadBlob, toXLS } from "../lib/utils.js";
 import { validateMuminForm, validateFileForm, getMuminDuplicateWarnings } from "../lib/validation.js";
 import { buildReportRows } from "../lib/reports.js";
 import { deleteDocumentsForMumin } from "../lib/umb.js";
-import { normalizeMuminListRows } from "../lib/muminList.ts";
+import { normalizeMuminListRows } from "../lib/muminList";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
 // source JSON keys used for authoritative HOF family relationships.
