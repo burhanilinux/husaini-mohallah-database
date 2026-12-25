@@ -99,7 +99,9 @@ export function countMembersAssignedToSubSectors<
   members: readonly T[],
   subSectorIds: readonly (string | number)[],
 ): number {
-  return members.filter(
-    (member) => Boolean(member.sub_sector_id) && subSectorIds.indexOf(member.sub_sector_id) >= 0,
-  ).length;
+  return members.filter((member) => {
+    const subSectorId = member.sub_sector_id;
+    return subSectorId !== null && subSectorId !== undefined &&
+      Boolean(subSectorId) && subSectorIds.indexOf(subSectorId) >= 0;
+  }).length;
 }
