@@ -3,7 +3,7 @@ import {
   sbGet, sbInsert, sbUpsert, sbUpdate, sbDelete, sbUpdateWhere, logActivity, uploadStorage,
 } from "../lib/supabase.js";
 import { useAuth } from "./AuthContext.jsx";
-import { UMOOR_TYPES, currentYear } from "../lib/constants.js";
+import { UMOOR_TYPES } from "../lib/constants.js";
 import { getUmoorPrefix, calcAge, downloadBlob, toXLS } from "../lib/utils.js";
 import { validateMuminForm, validateFileForm, getMuminDuplicateWarnings } from "../lib/validation.js";
 import { buildReportRows } from "../lib/reports.js";
@@ -479,7 +479,6 @@ export function AppProvider({ children }) {
 
       // Apply spouse links only when both identities now exist. Use a narrow
       // upsert payload so no other member fields are overwritten.
-      var spouseFailed = 0;
       if (spouseLinks.length) {
         try {
           var restoredIdentities = await sbGet("mumin_data", "select=its_id");
@@ -488,9 +487,8 @@ export function AppProvider({ children }) {
           var validSpouseLinks = spouseLinks.filter(function (link) {
             return restoredSet[String(link.its_id)] && restoredSet[String(link.spouse_its_id)];
           });
-          spouseFailed = spouseLinks.length - validSpouseLinks.length;
           if (validSpouseLinks.length) await sbUpsert("mumin_data", validSpouseLinks, "its_id", true);
-        } catch (_spouseError) { spouseFailed = spouseLinks.length; }
+        } catch (_spouseError) { /* Backup data remains restorable if spouse links fail. */ }
       }
 
       // File-number identity is the safest available natural key for Umoor
