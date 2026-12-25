@@ -90,7 +90,7 @@ export function printMuminA4(m, familyRecord, familyMembers, sectorInfo, photoUr
     h += "<div class='section'><div class='section-title'>Data Quality</div><div class='quality'>" + warnings.map(esc).join(" &nbsp;•&nbsp; ") + "</div></div>";
   }
   h += remarksSectionHtml(notes);
-  h += "<div class='footer'><span>Husaini Mohallah Database</span><span>Confidential community record</span><span>Printed: " + esc(new Date().toLocaleString()) + "</span></div></div>";
+  h += "<div class='footer'><span>Husaini Mohallah Database</span><span>Confidential community record · Not to be shared with anyone without permission from an authorised person</span><span>Printed: " + esc(new Date().toLocaleString()) + "</span></div></div>";
   openA4("Mumin Profile - " + (m.name || ""), h, targetWindow);
 }
 
@@ -434,6 +434,6 @@ export function printMuminA5(m, familyRecord, familyMembers, sectorInfo, photoUr
   h += "</div>"; // col-right
 
   h += "</div>"; // cols
-  h += "<div class='footer'><span>Husaini Mohallah Database</span><span>Confidential community record</span><span>" + esc(new Date().toLocaleString()) + "</span></div></div>";
+  h += "<div class='footer'><span>Husaini Mohallah Database</span><span>Confidential community record · Not to be shared with anyone without permission from an authorised person</span><span>" + esc(new Date().toLocaleString()) + "</span></div></div>";
   openA5("Mumin Profile A5 - " + (m.name || ""), h, targetWindow);
 }
