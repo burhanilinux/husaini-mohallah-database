@@ -1,0 +1,57 @@
+/**
+ * Domain types for the two Mumin payload shapes used by the application.
+ *
+ * The normal application list deliberately selects a slim set of columns.
+ * The Advanced Report Builder separately fetches full rows. Keep these
+ * shapes distinct so a slim list row is not accidentally treated as a full
+ * source_data record.
+ */
+
+/** ITS is kept as text for matching and display so leading zeroes are preserved. */
+export type ItsNumber = string;
+
+/** Numeric database mirror of ITS; nullable when the value is not numeric. */
+export type ItsId = number | null;
+
+/** Only the two source_data keys projected into the normal list query. */
+export interface MuminListSourceData {
+  HOF_ID: string | null;
+  HOF_FM_TYPE: string | null;
+}
+
+/** Slim row loaded by AppContext for everyday screens. */
+export interface MuminListRow {
+  id: number;
+  its_id: ItsId;
+  its_number: ItsNumber;
+  name: string;
+  dob: string | null;
+  age: number | null;
+  gender: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  area_sector: string | null;
+  sub_sector_id: number | null;
+  sabil_no: string | null;
+  family_id: string | number | null;
+  spouse_its_id: ItsId;
+  status: string | null;
+  photo_url: string | null;
+  deleted_at: string | null;
+  source_data: MuminListSourceData;
+  [key: string]: unknown;
+}
+
+/** Full row returned only by the report-builder full-data query. */
+export interface MuminFullRecord extends Omit<MuminListRow, "source_data"> {
+  source_data: Record<string, unknown> & {
+    HOF_ID?: string | number | null;
+    HOF_FM_TYPE?: string | null;
+  };
+}
+
+/** Shared identity helper: database values may arrive as strings or numbers. */
+export function normalizeIts(value: ItsNumber | ItsId | null | undefined): string {
+  return value === null || value === undefined ? "" : String(value).trim();
+}
