@@ -1,4 +1,4 @@
-import { cleanRow, intOrNull } from "./excelMuminRow";
+import { cleanRow } from "./excelMuminRow";
 
 export interface ExcelMuminSyncRow {
   [key: string]: unknown;
@@ -45,7 +45,7 @@ export function organisationEntries(
     values.forEach((raw) => {
       const value = text(raw);
       if (!value) return;
-      const bits = value.split(/\s+-\s+/);
+      const bits = value.split(/\\s+-\\s+/);
       const name = text(bits[0]);
       if (!name) return;
       const role = bits.length > 1 ? text(bits.slice(1).join(" - ")) : null;
