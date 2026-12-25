@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { familyPayloads, incharge, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
+import { collectSectorReferenceKeys, familyPayloads, incharge, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -82,8 +82,8 @@ export async function syncMuminExcel(rows, meta, progress) {
   ]);
   var sectors = existing[0] || [], subSectors = existing[1] || [], organisations = existing[2] || [];
 
-  var sectorNames = {};
-  source.forEach(function (r) { var n = text(r.Sector); if (n) sectorNames[n] = true; });
+  var referenceKeys = collectSectorReferenceKeys(source);
+  var sectorNames = referenceKeys.sectorNames;
   var sectorIdByName = {};
   sectors.forEach(function (s) { sectorIdByName[text(s.name)] = Number(s.id); });
   var newSectorNames = Object.keys(sectorNames).sort().filter(function (n) { return !sectorIdByName[n]; });
@@ -95,8 +95,7 @@ export async function syncMuminExcel(rows, meta, progress) {
     sectors.forEach(function (s) { sectorIdByName[text(s.name)] = Number(s.id); });
   }
 
-  var subKeySet = {};
-  source.forEach(function (r) { var sector = text(r.Sector), sub = text(r.Sub_Sector); if (sector && sub) subKeySet[sector + "\u0000" + sub] = true; });
+  var subKeySet = referenceKeys.subKeySet;
   var subSectorIdByKey = {};
   subSectors.forEach(function (s) { var sec = sectors.find(function (x) { return Number(x.id) === Number(s.sector_id); }); if (sec) subSectorIdByKey[text(sec.name) + "\u0000" + text(s.name)] = Number(s.id); });
   var newSubKeys = Object.keys(subKeySet).sort().filter(function (k) { return !subSectorIdByKey[k]; });
