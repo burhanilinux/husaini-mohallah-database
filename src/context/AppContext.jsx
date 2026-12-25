@@ -10,7 +10,7 @@ import { buildReportRows } from "../lib/reports.js";
 import { deleteDocumentsForMumin } from "../lib/umb.js";
 import { normalizeMuminListRows } from "../lib/muminList";
 import { findMuminByIts } from "../lib/muminIdentity";
-import { getMuminSectorInfo, getSubSectorsForSector, countMumineenInSector, countMumineenInSubSector } from "../lib/muminSector";
+import { getMuminSectorInfo, getSubSectorsForSector, countMumineenInSector, countMumineenInSubSector, countMembersAssignedToSubSectors } from "../lib/muminSector";
 import { findMumineenBySabil } from "../lib/muminSabil";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
@@ -201,9 +201,7 @@ export function AppProvider({ children }) {
   async function deleteSector(sec) {
     var subs = getSubSectorsFor(sec.id);
     var subIds = subs.map(function (s) { return s.id; });
-    var affectedCount = muminData.filter(function (m) {
-      return m.sub_sector_id && subIds.indexOf(m.sub_sector_id) >= 0;
-    }).length;
+    var affectedCount = countMembersAssignedToSubSectors(muminData, subIds);
 
     var msg = "Delete sector \"" + sec.name + "\"? This will also delete its " + subs.length + " sub-sector(s). Mumin records keep their sector name as text.";
     if (affectedCount > 0) {
