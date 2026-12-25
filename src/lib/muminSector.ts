@@ -62,8 +62,8 @@ export function getMuminSectorInfo(
 
   return {
     sectorName: sector ? (sector.name || "") : sectorName,
-    masoolName: masool ? (masool.name || "") : (sector ? (sector.masool_name || sector.masool_its || "") : ""),
+    masoolName: masool ? (masool.name || "") : (sector ? String(sector.masool_name || sector.masool_its || "") : ""),
     subSectorName: subSector ? (subSector.name || "") : "",
-    musaidName: musaid ? (musaid.name || "") : (subSector ? (subSector.musaid_name || subSector.musaid_its || "") : ""),
+    musaidName: musaid ? (musaid.name || "") : (subSector ? String(subSector.musaid_name || subSector.musaid_its || "") : ""),
   };
 }
