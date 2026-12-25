@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { familyPayloads, incharge, organisationEntries } from "./excelMuminSyncHelpers.ts";
+import { familyPayloads, incharge, organisationEntries, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { cleanRow, intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -128,15 +128,10 @@ export async function syncMuminExcel(rows, meta, progress) {
   // Second pass: spouse links are written only after every member exists, so the
   // spouse-normalization trigger cannot null a link to a member in a later chunk.
   // Excel is the source of truth: links it doesn't state are cleared.
-  var spouseLinks = {};
-  source.forEach(function (r) {
-    var its = intOrNull(r.ITS_ID), spouse = intOrNull(r.Spouse_ITS_ID);
-    if (its !== null && spouse !== null && spouse !== its) spouseLinks[its] = spouse;
-  });
-  var spouseIds = Object.keys(spouseLinks).map(Number);
-  var neededIds = {};
-  spouseIds.forEach(function (id) { neededIds[id] = true; neededIds[spouseLinks[id]] = true; });
-  var neededList = Object.keys(neededIds);
+  var spousePlan = spouseLinkPlan(source);
+  var spouseLinks = spousePlan.spouseLinks;
+  var spouseIds = spousePlan.spouseIds;
+  var neededList = spousePlan.neededIds;
   var presentIts = {};
   for (var sp = 0; sp < neededList.length; sp += 500) {
     var present = await sbGet("mumin_data", "its_id=in.(" + neededList.slice(sp, sp + 500).join(",") + ")&select=its_id");
