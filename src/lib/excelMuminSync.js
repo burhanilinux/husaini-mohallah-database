@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { collectSectorReferenceKeys, familyPayloads, incharge, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
+import { collectInchargeIds, collectSectorReferenceKeys, familyPayloads, incharge, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -190,8 +190,7 @@ export async function syncMuminExcel(rows, meta, progress) {
   }
 
   // Resolve only ITS IDs that actually exist in mumin_data before assigning FK values.
-  var inchargeIds = {};
-  source.forEach(function (r) { ["Sector_Incharge", "Sector_Incharge_Female", "Sub_Sector_Incharge", "Sub_Sector_Incharge_Female"].forEach(function (prefix) { var its = intOrNull(r[prefix + "_ITSID"]); if (its !== null) inchargeIds[its] = true; }); });
+  var inchargeIds = collectInchargeIds(source);
   var existingInchargeIds = {};
   var idList = Object.keys(inchargeIds);
   for (var p = 0; p < idList.length; p += 500) {

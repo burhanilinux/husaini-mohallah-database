@@ -159,3 +159,18 @@ export function prepareMuminSyncRows(
   });
   return Object.keys(unique).map((key) => unique[key]);
 }
+
+
+/** Collect valid ITS IDs referenced by the four Excel incharge columns. */
+export function collectInchargeIds(
+  rows: readonly ExcelMuminSyncRow[],
+): Record<string, true> {
+  const inchargeIds: Record<string, true> = {};
+  rows.forEach((row) => {
+    ["Sector_Incharge", "Sector_Incharge_Female", "Sub_Sector_Incharge", "Sub_Sector_Incharge_Female"].forEach((prefix) => {
+      const its = intOrNull(row[prefix + "_ITSID"]);
+      if (its !== null) inchargeIds[its] = true;
+    });
+  });
+  return inchargeIds;
+}
