@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { incharge, organisationEntries } from "./excelMuminSyncHelpers.ts";
+import { familyPayloads, incharge, organisationEntries } from "./excelMuminSyncHelpers.ts";
 import { cleanRow, intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -164,18 +164,7 @@ export async function syncMuminExcel(rows, meta, progress) {
   // family still missing, and (b) set hof_its_id on existing families whenever
   // it differs from the Excel (Excel is the source of truth).
   report("Synchronizing families", 0, source.length);
-  var familyMap = {};
-  source.forEach(function (r) {
-    var family = intOrNull(r.Family_ID);
-    if (family === null) return;
-    var its = intOrNull(r.ITS_ID);
-    var hof = intOrNull(r.HOF_ID);
-    // A row typed HOF with no HOF_ID heads its own family.
-    if (hof === null && text(r.HOF_FM_TYPE).toUpperCase() === "HOF") hof = its;
-    if (!familyMap[family]) familyMap[family] = { family_id: family, hof_its_id: null, sabil_no: null };
-    if (hof !== null && !familyMap[family].hof_its_id) familyMap[family].hof_its_id = hof;
-  });
-  var families = Object.keys(familyMap).map(function (k) { return familyMap[k]; });
+  var families = familyPayloads(source);
 
   // Only reference HOFs that actually exist in mumin_data (FK safety).
   var hofIds = {};
