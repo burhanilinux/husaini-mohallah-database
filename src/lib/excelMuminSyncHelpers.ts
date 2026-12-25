@@ -3,6 +3,9 @@ export interface ExcelMuminSyncRow {
   ITS_ID?: unknown;
   Organisation?: unknown;
   Organisation_CSV?: unknown;
+  Family_ID?: unknown;
+  HOF_ID?: unknown;
+  HOF_FM_TYPE?: unknown;
 }
 
 export interface ExcelOrganisationEntry {
@@ -56,4 +59,33 @@ export function incharge(row: ExcelMuminSyncRow, prefix: string): ExcelIncharge 
     its: intOrNull(row[prefix + "_ITSID"]),
     name: text(row[prefix + "_Name"]),
   };
+}
+
+export interface ExcelFamilyPayload {
+  family_id: number;
+  hof_its_id: number | null;
+  sabil_no: null;
+}
+
+export function familyPayloads(
+  rows: readonly ExcelMuminSyncRow[],
+): ExcelFamilyPayload[] {
+  const familyMap: Record<string, ExcelFamilyPayload> = {};
+  rows.forEach((row) => {
+    const family = intOrNull(row.Family_ID);
+    if (family === null) return;
+    const its = intOrNull(row.ITS_ID);
+    let hof = intOrNull(row.HOF_ID);
+    // A row typed HOF with no HOF_ID heads its own family.
+    if (hof === null && text(row.HOF_FM_TYPE).toUpperCase() === "HOF") {
+      hof = its;
+    }
+    if (!familyMap[family]) {
+      familyMap[family] = { family_id: family, hof_its_id: null, sabil_no: null };
+    }
+    if (hof !== null && !familyMap[family].hof_its_id) {
+      familyMap[family].hof_its_id = hof;
+    }
+  });
+  return Object.keys(familyMap).map((key) => familyMap[key]);
 }
