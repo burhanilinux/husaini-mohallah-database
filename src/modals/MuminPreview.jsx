@@ -72,7 +72,7 @@ export function MuminPreview() {
   var printable = Object.assign({}, m, { photo_url: signedPhoto || m.photo_url });
   var allMembers = (ctx.muminData || []).filter(function (o) { return !o.deleted_at; });
   var mIts = normalizeIts(m.its_id || m.its_number);
-  var mHofId = normalizeIts(m.source_data && m.source_data.HOF_ID);
+  var mHofId = normalizeIts((m.source_data && m.source_data.HOF_ID) || "");
   var mFamilyId = String(m.family_id || (familyRecord && familyRecord.family_id) || "").trim();
 
   // HOF_ID is authoritative for family membership. Family ID and Sabil remain
@@ -80,7 +80,7 @@ export function MuminPreview() {
   var familyMembers = [];
   if (mHofId) {
     familyMembers = allMembers.filter(function (o) {
-      var oHofId = normalizeIts(o.source_data && o.source_data.HOF_ID);
+      var oHofId = normalizeIts((o.source_data && o.source_data.HOF_ID) || "");
       return oHofId === mHofId || normalizeIts(o.its_id || o.its_number) === mHofId;
     });
   }
