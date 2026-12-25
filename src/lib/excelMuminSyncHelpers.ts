@@ -222,3 +222,56 @@ export function collectSubSectorInchargeAssignments(
   });
   return assignments;
 }
+
+
+export interface ExcelExistingOrganisation {
+  org_id: unknown;
+  name: unknown;
+}
+
+export interface ExcelOrganisationMembership {
+  its_id: number;
+  org_id: number | undefined;
+  role: string | null;
+}
+
+export interface ExcelOrganisationSyncPlan {
+  entries: ExcelOrganisationEntry[];
+  newOrganisations: Array<{ org_id: number; name: string }>;
+  memberships: ExcelOrganisationMembership[];
+}
+
+/** Build organisation inserts and membership payloads without performing database operations. */
+export function buildOrganisationSyncPlan(
+  rows: readonly ExcelMuminSyncRow[],
+  existingOrganisations: readonly ExcelExistingOrganisation[],
+): ExcelOrganisationSyncPlan {
+  const entries = organisationEntries(rows);
+  const orgByName: Record<string, number> = {};
+  existingOrganisations.forEach((organisation) => {
+    orgByName[text(organisation.name)] = Number(organisation.org_id);
+  });
+  let nextOrgId = existingOrganisations.reduce(
+    (maximum, organisation) => Math.max(maximum, Number(organisation.org_id) || 0),
+    0,
+  ) + 1;
+  const newOrganisations = entries
+    .filter((entry) => !orgByName[entry.name])
+    .map((entry) => {
+      const item = { org_id: nextOrgId++, name: entry.name };
+      orgByName[entry.name] = item.org_id;
+      return item;
+    });
+  const memberships: ExcelOrganisationMembership[] = [];
+  entries.forEach((entry) => {
+    const orgId = orgByName[entry.name];
+    Object.keys(entry.roleByIts).forEach((its) => {
+      memberships.push({
+        its_id: Number(its),
+        org_id: orgId,
+        role: entry.roleByIts[its] || null,
+      });
+    });
+  });
+  return { entries, newOrganisations, memberships };
+}
