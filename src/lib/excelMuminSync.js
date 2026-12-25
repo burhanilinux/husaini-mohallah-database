@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
+import { buildOrganisationSyncPlan, collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -237,26 +237,20 @@ export async function syncMuminExcel(rows, meta, progress) {
     organisations: 0, memberships: 0,
   };
   try {
-    var orgEntries = organisationEntries(source), orgByName = {};
-    organisations.forEach(function (o) { orgByName[text(o.name)] = Number(o.org_id); });
-    var nextOrgId = organisations.reduce(function (m, o) { return Math.max(m, Number(o.org_id) || 0); }, 0) + 1;
-    var newOrgs = orgEntries.filter(function (o) { return !orgByName[o.name]; }).map(function (o) { var item = { org_id: nextOrgId++, name: o.name }; orgByName[o.name] = item.org_id; return item; });
-    if (newOrgs.length) await sbUpsert("organisations", newOrgs, "name");
-    organisations = organisations.concat(newOrgs);
+    var organisationPlan = buildOrganisationSyncPlan(source, organisations);
+    if (organisationPlan.newOrganisations.length) {
+      await sbUpsert("organisations", organisationPlan.newOrganisations, "name");
+    }
+    organisations = organisations.concat(organisationPlan.newOrganisations);
 
     // The live schema links memberships directly by ITS identity:
     // mumineen_organisations(its_id, org_id) -> mumin_data(its_id).
-    var memberships = [];
-    orgEntries.forEach(function (o) {
-      var orgId = orgByName[o.name];
-      Object.keys(o.roleByIts).forEach(function (its) {
-        memberships.push({ its_id: Number(its), org_id: orgId, role: o.roleByIts[its] || null });
-      });
-    });
-    if (memberships.length) await chunksUpsert("mumineen_organisations", memberships, "its_id,org_id", 300);
+    if (organisationPlan.memberships.length) {
+      await chunksUpsert("mumineen_organisations", organisationPlan.memberships, "its_id,org_id", 300);
+    }
 
-    result.organisations = orgEntries.length;
-    result.memberships = memberships.length;
+    result.organisations = organisationPlan.entries.length;
+    result.memberships = organisationPlan.memberships.length;
   } catch (orgErr) {
     // Organisation/membership linking is supplementary. A failure here must
     // never make an otherwise-successful Mumin/Family sync look like it failed.
