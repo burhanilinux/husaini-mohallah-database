@@ -8,6 +8,7 @@ import { getUmoorPrefix, calcAge, downloadBlob, toXLS } from "../lib/utils.js";
 import { validateMuminForm, validateFileForm, getMuminDuplicateWarnings } from "../lib/validation.js";
 import { buildReportRows } from "../lib/reports.js";
 import { deleteDocumentsForMumin } from "../lib/umb.js";
+import { normalizeMuminListRows } from "../lib/muminList";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
 // source JSON keys used for authoritative HOF family relationships.
@@ -21,13 +22,7 @@ const MUMIN_LIST_COLS = [
   "hof_id:source_data->>HOF_ID","hof_fm_type:source_data->>HOF_FM_TYPE"
 ].join(",");
 
-function normalizeMuminListRows(rows) {
-  return (rows || []).map(function (m) {
-    return Object.assign({}, m, {
-      source_data: { HOF_ID: m.hof_id || null, HOF_FM_TYPE: m.hof_fm_type || null }
-    });
-  });
-}
+
 
 const AppContext = createContext(null);
 
