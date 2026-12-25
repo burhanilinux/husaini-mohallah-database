@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext.jsx";
+import { normalizeIts } from "../types/mumin";
 import { Avatar } from "../components/Shared.jsx";
 import { usePhotoUrl } from "../lib/usePhotoUrl.js";
 import { getPhotoUrl } from "../lib/storage.js";
@@ -70,8 +71,8 @@ export function MuminPreview() {
   // Print windows open on a different origin, so give them the signed URL.
   var printable = Object.assign({}, m, { photo_url: signedPhoto || m.photo_url });
   var allMembers = (ctx.muminData || []).filter(function (o) { return !o.deleted_at; });
-  var mIts = String(m.its_id || m.its_number || "").trim();
-  var mHofId = String((m.source_data && m.source_data.HOF_ID) || "").trim();
+  var mIts = normalizeIts(m.its_id || m.its_number);
+  var mHofId = normalizeIts(m.source_data && m.source_data.HOF_ID);
   var mFamilyId = String(m.family_id || (familyRecord && familyRecord.family_id) || "").trim();
 
   // HOF_ID is authoritative for family membership. Family ID and Sabil remain
@@ -79,8 +80,8 @@ export function MuminPreview() {
   var familyMembers = [];
   if (mHofId) {
     familyMembers = allMembers.filter(function (o) {
-      var oHofId = String((o.source_data && o.source_data.HOF_ID) || "").trim();
-      return oHofId === mHofId || String(o.its_id || o.its_number || "").trim() === mHofId;
+      var oHofId = normalizeIts(o.source_data && o.source_data.HOF_ID);
+      return oHofId === mHofId || normalizeIts(o.its_id || o.its_number) === mHofId;
     });
   }
   if (!familyMembers.length && mFamilyId) {
@@ -93,7 +94,7 @@ export function MuminPreview() {
   familyMembers = sortFamilyMembers(familyMembers, (familyRecord && familyRecord.hof_its_id) || mHofId);
   var sabilFamily = familyMembers.filter(function (o) { return String(o.id) !== String(m.id); });
   var sectorInfo = getSectorInfo(m) || {};
-  var familyHofIts = familyRecord && familyRecord.hof_its_id ? String(familyRecord.hof_its_id).trim() : mHofId;
+  var familyHofIts = familyRecord && familyRecord.hof_its_id ? normalizeIts(familyRecord.hof_its_id) : mHofId;
   var hof = familyHofIts && ctx.getMuminByIts ? ctx.getMuminByIts(familyHofIts) : null;
   if (!hof && mIts && String((m.source_data && m.source_data.HOF_FM_TYPE) || "").toUpperCase() === "HOF") hof = m;
   var age = getMuminAge(m);
