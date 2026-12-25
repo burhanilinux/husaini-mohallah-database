@@ -32,6 +32,27 @@ export function collectSectorReferenceKeys(
   return { sectorNames, subKeySet };
 }
 
+
+
+export interface ExcelSectorReferenceKeys {
+  sectorNames: Record<string, true>;
+  subKeySet: Record<string, true>;
+}
+
+export function collectSectorReferenceKeys(
+  rows: readonly ExcelMuminSyncRow[],
+): ExcelSectorReferenceKeys {
+  const sectorNames: Record<string, true> = {};
+  const subKeySet: Record<string, true> = {};
+  rows.forEach((row) => {
+    const sector = text(row.Sector);
+    const subSector = text(row.Sub_Sector);
+    if (sector) sectorNames[sector] = true;
+    if (sector && subSector) subKeySet[sector + "\u0000" + subSector] = true;
+  });
+  return { sectorNames, subKeySet };
+}
+
 export interface ExcelOrganisationEntry {
   name: string;
   roleByIts: Record<string, string | null>;
