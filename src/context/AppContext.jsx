@@ -9,7 +9,7 @@ import { validateMuminForm, validateFileForm, getMuminDuplicateWarnings } from "
 import { buildReportRows } from "../lib/reports.js";
 import { deleteDocumentsForMumin } from "../lib/umb.js";
 import { normalizeMuminListRows } from "../lib/muminList";
-import { findMuminByIts } from "../lib/muminIdentity";
+import { findMuminByIts, filterRestorableSpouseLinks } from "../lib/muminIdentity";
 import { getMuminSectorInfo, getSubSectorsForSector, countMumineenInSector, countMumineenInSubSector, countMembersAssignedToSubSectors } from "../lib/muminSector";
 import { findMumineenBySabil } from "../lib/muminSabil";
 import { findFileAttachments } from "../lib/fileAttachments";
@@ -455,11 +455,7 @@ export function AppProvider({ children }) {
       if (spouseLinks.length) {
         try {
           var restoredIdentities = await sbGet("mumin_data", "select=its_id");
-          var restoredSet = {};
-          (restoredIdentities || []).forEach(function (m) { restoredSet[String(m.its_id)] = true; });
-          var validSpouseLinks = spouseLinks.filter(function (link) {
-            return restoredSet[String(link.its_id)] && restoredSet[String(link.spouse_its_id)];
-          });
+          var validSpouseLinks = filterRestorableSpouseLinks(spouseLinks, restoredIdentities);
           if (validSpouseLinks.length) await sbUpsert("mumin_data", validSpouseLinks, "its_id", true);
         } catch (_spouseError) { /* Backup data remains restorable if spouse links fail. */ }
       }

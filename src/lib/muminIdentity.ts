@@ -22,3 +22,27 @@ export function findMuminByIts<T extends MuminIdentityRecord>(
     normalizeIts(member.its_number || member.its_id || "") === wanted,
   ) || null;
 }
+
+
+/** A deferred spouse relationship written after both Mumin rows exist. */
+export interface RestorableSpouseLinkRecord {
+  its_id: string | number | null;
+  spouse_its_id: string | number | null;
+}
+
+/**
+ * Keep only spouse links whose two ITS identities are present in the database.
+ * String-key lookup intentionally mirrors the backup restore's prior behavior.
+ */
+export function filterRestorableSpouseLinks<T extends RestorableSpouseLinkRecord>(
+  links: readonly T[],
+  restoredIdentities: readonly { its_id?: string | number | null }[] | null | undefined,
+): T[] {
+  const restoredSet: Record<string, boolean> = {};
+  (restoredIdentities || []).forEach((member) => {
+    restoredSet[String(member.its_id)] = true;
+  });
+  return links.filter((link) =>
+    restoredSet[String(link.its_id)] && restoredSet[String(link.spouse_its_id)],
+  );
+}
