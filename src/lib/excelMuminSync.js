@@ -1,7 +1,8 @@
 import * as XLSX from "xlsx";
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
 import { incharge, organisationEntries } from "./excelMuminSyncHelpers.ts";
-import { cleanRow, intOrNull, intOrNullAllowZero, text } from "./excelMuminRow.ts";
+import { cleanRow, intOrNull, text } from "./excelMuminRow.ts";
+import { buildMuminPayload } from "./excelMuminPayload.ts";
 
 export const SOURCE_COLUMNS = [
   "ITS_ID", "HOF_FM_TYPE", "HOF_ID", "Family_ID", "Father_ITS_ID", "Mother_ITS_ID", "Spouse_ITS_ID",
@@ -35,47 +36,7 @@ export async function parseMuminExcel(file) {
 // blanks become NULL / empty. photo_url and sabil_no are deliberately never
 // included, so app-side profile photos and Sabil numbers are never touched.
 // spouse_its_id is also excluded here and linked in a second pass.
-function buildPayload(row, subSectorIdByKey, existingDobByIts) {
-  var its = intOrNull(row.ITS_ID), sector = text(row.Sector), sub = text(row.Sub_Sector), subKey = sector + "\u0000" + sub;
-  // A blank DOB in an Excel export must not erase a DOB already stored in the app.
-  // Always include the dob key so every row in a bulk upsert has the same shape.
-  var dob = text(row.Date_Of_Birth) || (existingDobByIts && existingDobByIts[its]) || null;
-  return {
-    its_id: its, its_number: its === null ? "" : String(its), name: text(row.Full_Name),
-    gender: text(row.Gender) || "Male", phone: text(row.Mobile), email: text(row.Email),
-    address: text(row.Address), area_sector: sector, sub_sector_id: subSectorIdByKey[subKey] || null,
-    status: text(row.Inactive_Status) ? "Inactive" : "Active", source_data: row,
-    age: intOrNullAllowZero(row.Age),
-    dob: dob,
-    family_id: intOrNull(row.Family_ID),
-    ashara_mubaraka: intOrNullAllowZero(row.Ashara_Mubaraka),
-    occupation: text(row.Occupation) || null,
-    sub_occupation: text(row.Sub_Occupation) || null,
-    qualification: text(row.Qualification) || null,
-    languages: text(row.Languages) || null,
-    hunars: text(row.Hunars) || null,
-    marital_status: text(row.Marital_Status) || null,
-    blood_group: text(row.Blood_Group) || null,
-    misaq: text(row.Misaq) || null,
-    city: text(row.City) || null,
-    vatan: text(row.Vatan) || null,
-    nationality: text(row.Nationality) || null,
-    whatsapp_no: text(row.WhatsApp_No) || null,
-    housing: text(row.Housing) || null,
-    type_of_house: text(row.Type_of_House) || null,
-    data_verification_status: text(row.Data_Verifcation_Status) || null,
-    photo_verification_status: text(row.Photo_Verifcation_Status) || null,
-    quran_sanad: text(row.Quran_Sanad) || null,
-    qadambosi_sharaf: text(row.Qadambosi_Sharaf) || null,
-    raudat_tahera_ziyarat: text(row.Raudat_Tahera_Ziyarat) || null,
-    karbala_ziyarat: text(row.Karbala_Ziyarat) || null,
-    warakatul_tarkhis: text(row.Warakatul_Tarkhis) || null,
-    last_scanned_event: text(row.Last_Scanned_Event) || null,
-    last_scanned_place: text(row.Last_Scanned_Place) || null,
-    // Upserting a trashed ITS restores the existing row instead of leaving it hidden.
-    deleted_at: null,
-  };
-}
+
 
 async function chunksUpsert(table, rows, conflict, chunkSize) {
   var count = 0;
@@ -171,7 +132,7 @@ export async function syncMuminExcel(rows, meta, progress) {
       if (m.dob) existingDobByIts[Number(m.its_id)] = m.dob;
     });
   }
-  var muminRows = source.map(function (r) { return buildPayload(r, subSectorIdByKey, existingDobByIts); });
+  var muminRows = source.map(function (r) { return buildMuminPayload(r, subSectorIdByKey, existingDobByIts); });
   await chunksUpsert("mumin_data", muminRows, "its_id", 200);
 
   // Second pass: spouse links are written only after every member exists, so the
