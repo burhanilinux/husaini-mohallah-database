@@ -174,3 +174,51 @@ export function collectInchargeIds(
   });
   return inchargeIds;
 }
+
+
+export interface ExcelInchargeAssignment {
+  its: number | null;
+  name: string;
+}
+
+/** Collect the first valid incharge assignment for each sector. */
+export function collectSectorInchargeAssignments(
+  rows: readonly ExcelMuminSyncRow[],
+  existingInchargeIds: Readonly<Record<string, true>>,
+): Record<string, ExcelInchargeAssignment> {
+  const assignments: Record<string, ExcelInchargeAssignment> = {};
+  rows.forEach((row) => {
+    const sector = text(row.Sector);
+    if (!sector) return;
+    const current = assignments[sector] || { its: null, name: "" };
+    const candidate = incharge(row, "Sector_Incharge");
+    if (!current.its && candidate.its && existingInchargeIds[candidate.its]) {
+      current.its = candidate.its;
+    }
+    if (!current.name && candidate.name) current.name = candidate.name;
+    assignments[sector] = current;
+  });
+  return assignments;
+}
+
+/** Collect the first valid incharge assignment for each sector/sub-sector. */
+export function collectSubSectorInchargeAssignments(
+  rows: readonly ExcelMuminSyncRow[],
+  existingInchargeIds: Readonly<Record<string, true>>,
+): Record<string, ExcelInchargeAssignment> {
+  const assignments: Record<string, ExcelInchargeAssignment> = {};
+  rows.forEach((row) => {
+    const sector = text(row.Sector);
+    const subSector = text(row.Sub_Sector);
+    if (!sector || !subSector) return;
+    const key = sector + "\u0000" + subSector;
+    const current = assignments[key] || { its: null, name: "" };
+    const candidate = incharge(row, "Sub_Sector_Incharge");
+    if (!current.its && candidate.its && existingInchargeIds[candidate.its]) {
+      current.its = candidate.its;
+    }
+    if (!current.name && candidate.name) current.name = candidate.name;
+    assignments[key] = current;
+  });
+  return assignments;
+}

@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { collectInchargeIds, collectSectorReferenceKeys, familyPayloads, incharge, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
+import { collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -202,14 +202,7 @@ export async function syncMuminExcel(rows, meta, progress) {
 
   // ── Masool (sector incharge): only fill unassigned app values ────
   report("Linking sector incharges", 0, source.length);
-  var sectorInchargeByName = {};
-  source.forEach(function (r) {
-    var sector = text(r.Sector); if (!sector) return;
-    var current = sectorInchargeByName[sector] || {}, ic = incharge(r, "Sector_Incharge");
-    if (!current.its && ic.its && existingInchargeIds[ic.its]) current.its = ic.its;
-    if (!current.name && ic.name) current.name = ic.name;
-    sectorInchargeByName[sector] = current;
-  });
+  var sectorInchargeByName = collectSectorInchargeAssignments(source, existingInchargeIds);
   await Promise.all(Object.keys(sectorInchargeByName).map(async function (sector) {
     var data = sectorInchargeByName[sector], id = sectorIdByName[sector]; if (!id) return;
     var patch = {};
@@ -224,14 +217,7 @@ export async function syncMuminExcel(rows, meta, progress) {
 
   // ── Musaid (sub-sector incharge): only fill unassigned app values ─
   report("Linking sub-sector incharges", 0, source.length);
-  var subInchargeByKey = {};
-  source.forEach(function (r) {
-    var sector = text(r.Sector), sub = text(r.Sub_Sector); if (!sector || !sub) return;
-    var key = sector + "\u0000" + sub, current = subInchargeByKey[key] || {}, ic = incharge(r, "Sub_Sector_Incharge");
-    if (!current.its && ic.its && existingInchargeIds[ic.its]) current.its = ic.its;
-    if (!current.name && ic.name) current.name = ic.name;
-    subInchargeByKey[key] = current;
-  });
+  var subInchargeByKey = collectSubSectorInchargeAssignments(source, existingInchargeIds);
   await Promise.all(Object.keys(subInchargeByKey).map(async function (key) {
     var id = subSectorIdByKey[key]; if (!id) return;
     var data = subInchargeByKey[key], patch = {};
