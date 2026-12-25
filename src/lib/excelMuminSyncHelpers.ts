@@ -211,7 +211,7 @@ export function collectSubSectorInchargeAssignments(
     const sector = text(row.Sector);
     const subSector = text(row.Sub_Sector);
     if (!sector || !subSector) return;
-    const key = sector + "\\u0000" + subSector;
+    const key = sector + "\u0000" + subSector;
     const current = assignments[key] || { its: null, name: "" };
     const candidate = incharge(row, "Sub_Sector_Incharge");
     if (!current.its && candidate.its && existingInchargeIds[candidate.its]) {
