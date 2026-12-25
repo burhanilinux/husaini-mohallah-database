@@ -10,7 +10,7 @@ import { buildReportRows } from "../lib/reports.js";
 import { deleteDocumentsForMumin } from "../lib/umb.js";
 import { normalizeMuminListRows } from "../lib/muminList";
 import { findMuminByIts } from "../lib/muminIdentity";
-import { getMuminSectorInfo } from "../lib/muminSector";
+import { getMuminSectorInfo, getSubSectorsForSector, countMumineenInSector, countMumineenInSubSector } from "../lib/muminSector";
 import { findMumineenBySabil } from "../lib/muminSabil";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
@@ -150,7 +150,7 @@ export function AppProvider({ children }) {
 
   // ── Masool / Sector lookups ───────────────────────────────────
   function getSubSectorsFor(sectorId) {
-    return subSectorsData.filter(function (s) { return s.sector_id === sectorId; });
+    return getSubSectorsForSector(subSectorsData, sectorId);
   }
   function getMuminByIts(its) {
     return findMuminByIts(muminData, its);
@@ -159,14 +159,14 @@ export function AppProvider({ children }) {
     return getMuminSectorInfo(m, sectorsData, subSectorsData, muminData);
   }
   function getMuminCountForSector(sectorName) {
-    return muminData.filter(function (m) { return m.area_sector === sectorName; }).length;
+    return countMumineenInSector(muminData, sectorName);
   }
   function getFamilyBySabil(sabilNo) {
     if (!sabilNo || !String(sabilNo).trim()) return [];
     return findMumineenBySabil(muminData, sabilNo);
   }
   function getMuminCountForSubSector(subSectorId) {
-    return muminData.filter(function (m) { return m.sub_sector_id === subSectorId; }).length;
+    return countMumineenInSubSector(muminData, subSectorId);
   }
   function getSabilMembers(sabilNo) {
     return findMumineenBySabil(muminData, sabilNo);
