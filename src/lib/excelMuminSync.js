@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
+import { incharge, organisationEntries } from "./excelMuminSyncHelpers.ts";
 
 export const SOURCE_COLUMNS = [
   "ITS_ID", "HOF_FM_TYPE", "HOF_ID", "Family_ID", "Father_ITS_ID", "Mother_ITS_ID", "Spouse_ITS_ID",
@@ -30,27 +31,6 @@ export async function parseMuminExcel(file) {
   var rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false, blankrows: false });
   if (!rows.length) throw new Error("The first worksheet contains no data rows.");
   return rows.map(cleanRow);
-}
-
-function organisationEntries(rows) {
-  var map = {};
-  rows.forEach(function (r) {
-    var values = [];
-    if (text(r.Organisation)) values.push(text(r.Organisation));
-    if (text(r.Organisation_CSV)) values = values.concat(text(r.Organisation_CSV).split(","));
-    values.forEach(function (raw) {
-      var value = text(raw); if (!value) return;
-      var bits = value.split(/\s+-\s+/); var name = text(bits[0]); if (!name) return;
-      var role = bits.length > 1 ? text(bits.slice(1).join(" - ")) : null;
-      map[name] = map[name] || { name: name, roleByIts: {} };
-      var its = intOrNull(r.ITS_ID); if (its) map[name].roleByIts[its] = role || null;
-    });
-  });
-  return Object.keys(map).sort().map(function (k) { return map[k]; });
-}
-
-function incharge(row, prefix) {
-  return { its: intOrNull(row[prefix + "_ITSID"]), name: text(row[prefix + "_Name"]) };
 }
 
 // The Excel export is the source of truth for every column it contains.

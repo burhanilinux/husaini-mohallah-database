@@ -1,0 +1,59 @@
+export interface ExcelMuminSyncRow {
+  [key: string]: unknown;
+  ITS_ID?: unknown;
+  Organisation?: unknown;
+  Organisation_CSV?: unknown;
+}
+
+export interface ExcelOrganisationEntry {
+  name: string;
+  roleByIts: Record<string, string | null>;
+}
+
+export interface ExcelIncharge {
+  its: number | null;
+  name: string;
+}
+
+function text(value: unknown): string {
+  return value === null || value === undefined ? "" : String(value).trim();
+}
+
+function intOrNull(value: unknown): number | null {
+  const raw = text(value);
+  if (!raw) return null;
+  const number = Number(raw);
+  return Number.isFinite(number) && number !== 0 ? Math.trunc(number) : null;
+}
+
+export function organisationEntries(
+  rows: readonly ExcelMuminSyncRow[],
+): ExcelOrganisationEntry[] {
+  const map: Record<string, ExcelOrganisationEntry> = {};
+  rows.forEach((row) => {
+    let values: string[] = [];
+    if (text(row.Organisation)) values.push(text(row.Organisation));
+    if (text(row.Organisation_CSV)) {
+      values = values.concat(text(row.Organisation_CSV).split(","));
+    }
+    values.forEach((raw) => {
+      const value = text(raw);
+      if (!value) return;
+      const bits = value.split(/\s+-\s+/);
+      const name = text(bits[0]);
+      if (!name) return;
+      const role = bits.length > 1 ? text(bits.slice(1).join(" - ")) : null;
+      map[name] = map[name] || { name, roleByIts: {} };
+      const its = intOrNull(row.ITS_ID);
+      if (its) map[name].roleByIts[its] = role || null;
+    });
+  });
+  return Object.keys(map).sort().map((key) => map[key]);
+}
+
+export function incharge(row: ExcelMuminSyncRow, prefix: string): ExcelIncharge {
+  return {
+    its: intOrNull(row[prefix + "_ITSID"]),
+    name: text(row[prefix + "_Name"]),
+  };
+}
