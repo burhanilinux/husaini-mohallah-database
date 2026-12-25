@@ -128,7 +128,7 @@ export async function deleteDocument(doc, person, typeName, userEmail) {
 
 // Permanent member deletion must remove private storage objects before the
 // cascading database delete removes their umb_documents metadata rows.
-export async function deleteDocumentsForMumin(muminId, personName, userEmail) {
+export async function deleteDocumentsForMumin(muminId, _personName, _userEmail) {
   var docs = await sbGet("umb_documents", "mumin_id=eq." + encodeURIComponent(muminId) + "&select=id,storage_path");
   for (var i = 0; i < (docs || []).length; i++) {
     var doc = docs[i];
