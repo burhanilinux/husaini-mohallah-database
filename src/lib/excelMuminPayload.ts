@@ -13,7 +13,7 @@ export function buildMuminPayload(
   const subKey = sector + "\u0000" + sub;
   // A blank DOB in an Excel export must not erase a DOB already stored in the app.
   // Always include the dob key so every row in a bulk upsert has the same shape.
-  const dob = text(row.Date_Of_Birth) || (existingDobByIts && existingDobByIts[its as unknown as string]) || null;
+  const dob = text(row.Date_Of_Birth) || (existingDobByIts && existingDobByIts[String(its)]) || null;
   return {
     its_id: its, its_number: its === null ? "" : String(its), name: text(row.Full_Name),
     gender: text(row.Gender) || "Male", phone: text(row.Mobile), email: text(row.Email),
