@@ -10,6 +10,7 @@ import { buildReportRows } from "../lib/reports.js";
 import { deleteDocumentsForMumin } from "../lib/umb.js";
 import { normalizeMuminListRows } from "../lib/muminList";
 import { findMuminByIts } from "../lib/muminIdentity";
+import { getMuminSectorInfo } from "../lib/muminSector";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
 // source JSON keys used for authoritative HOF family relationships.
@@ -154,27 +155,7 @@ export function AppProvider({ children }) {
     return findMuminByIts(muminData, its);
   }
   function getSectorInfo(m) {
-    if (!m) return null;
-    // Supabase can return numeric IDs while imported/profile records may hold
-    // their string equivalents. Normalize keys before resolving assignments.
-    var sectorName = String(m.area_sector || "").trim();
-    var sector = sectorsData.find(function (s) {
-      return String(s.name || "").trim().toLowerCase() === sectorName.toLowerCase();
-    });
-    var subSectorId = m.sub_sector_id;
-    var subSector = subSectorId !== null && subSectorId !== undefined && String(subSectorId).trim() !== ""
-      ? subSectorsData.find(function (s) { return String(s.id) === String(subSectorId); })
-      : null;
-    var masool = sector && sector.masool_its ? getMuminByIts(sector.masool_its) : null;
-    var musaid = subSector && subSector.musaid_its ? getMuminByIts(subSector.musaid_its) : null;
-    var masoolLabel = masool ? masool.name : (sector ? (sector.masool_name || sector.masool_its || "") : "");
-    var musaidLabel = musaid ? musaid.name : (subSector ? (subSector.musaid_name || subSector.musaid_its || "") : "");
-    return {
-      sectorName: sector ? sector.name : sectorName,
-      masoolName: masoolLabel,
-      subSectorName: subSector ? subSector.name : "",
-      musaidName: musaidLabel,
-    };
+    return getMuminSectorInfo(m, sectorsData, subSectorsData, muminData);
   }
   function getMuminCountForSector(sectorName) {
     return muminData.filter(function (m) { return m.area_sector === sectorName; }).length;
