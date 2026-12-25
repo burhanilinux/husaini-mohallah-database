@@ -11,6 +11,7 @@ import { deleteDocumentsForMumin } from "../lib/umb.js";
 import { normalizeMuminListRows } from "../lib/muminList";
 import { findMuminByIts } from "../lib/muminIdentity";
 import { getMuminSectorInfo } from "../lib/muminSector";
+import { findMumineenBySabil } from "../lib/muminSabil";
 
 // Slim list payload: mirrored fields needed by app screens plus the two
 // source JSON keys used for authoritative HOF family relationships.
@@ -162,13 +163,13 @@ export function AppProvider({ children }) {
   }
   function getFamilyBySabil(sabilNo) {
     if (!sabilNo || !String(sabilNo).trim()) return [];
-    return muminData.filter(function (m) { return m.sabil_no && String(m.sabil_no).trim() === String(sabilNo).trim(); });
+    return findMumineenBySabil(muminData, sabilNo);
   }
   function getMuminCountForSubSector(subSectorId) {
     return muminData.filter(function (m) { return m.sub_sector_id === subSectorId; }).length;
   }
   function getSabilMembers(sabilNo) {
-    return muminData.filter(function (m) { return m.sabil_no && String(m.sabil_no).trim() === String(sabilNo).trim(); });
+    return findMumineenBySabil(muminData, sabilNo);
   }
 
   // ── Sector (Masool) CRUD ──────────────────────────────────────
