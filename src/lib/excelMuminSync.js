@@ -1,6 +1,6 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
 import { familyPayloads, incharge, organisationEntries, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
-import { cleanRow, intOrNull, text } from "./excelMuminRow.ts";
+import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
 
