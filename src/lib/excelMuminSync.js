@@ -1,8 +1,8 @@
-import * as XLSX from "xlsx";
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
 import { incharge, organisationEntries } from "./excelMuminSyncHelpers.ts";
 import { cleanRow, intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
+export { parseMuminExcel } from "./excelMuminParse.ts";
 
 export const SOURCE_COLUMNS = [
   "ITS_ID", "HOF_FM_TYPE", "HOF_ID", "Family_ID", "Father_ITS_ID", "Mother_ITS_ID", "Spouse_ITS_ID",
@@ -20,16 +20,6 @@ export const SOURCE_COLUMNS = [
   "Sub_Sector_Incharge_Female_ITSID", "Sub_Sector_Incharge_Female_Name",
 ];
 
-
-export async function parseMuminExcel(file) {
-  var buffer = await file.arrayBuffer();
-  var wb = XLSX.read(buffer, { type: "array", cellDates: true, raw: false });
-  if (!wb.SheetNames.length) throw new Error("The workbook contains no worksheets.");
-  var sheet = wb.Sheets[wb.SheetNames[0]];
-  var rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false, blankrows: false });
-  if (!rows.length) throw new Error("The first worksheet contains no data rows.");
-  return rows.map(cleanRow);
-}
 
 // The Excel export is the source of truth for every column it contains.
 // Every row carries the SAME keys (required for PostgREST bulk upserts) and
