@@ -1,3 +1,5 @@
+import { parseAge } from "./reportAgeParser.ts";
+
 // Free, offline "describe your report" parser. No AI, no API key, nothing is sent anywhere.
 // parseReportRequest(text, fieldOptions, sectors) -> { recognized, spec, understood[], notes[] }
 // The spec uses the same field names as the Report Builder (search, startAge, ... columns,
@@ -62,29 +64,6 @@ function findSector(t, sectors) {
     }
   });
   return best;
-}
-
-function parseAge(t) {
-  var m, lo = "", hi = "";
-  function range(a, b) { a = +a; b = +b; return a <= b ? { lo: a, hi: b } : { lo: b, hi: a }; }
-  if ((m = t.match(/\b(?:aged?|between|from)\s+(\d{1,3})\s*(?:-|–|to|and)\s*(\d{1,3})\b/)) ||
-      (m = t.match(/\b(\d{1,3})\s*(?:-|–|to)\s*(\d{1,3})\s*(?:years?|yrs?)\b/))) {
-    var r = range(m[1], m[2]); lo = r.lo; hi = r.hi;
-  } else if ((m = t.match(/\b(?:over|above|older than|more than|greater than)\s+(\d{1,3})\b/))) {
-    lo = +m[1] + 1;
-  } else if ((m = t.match(/\b(\d{1,3})\s*(?:\+|plus\b|and\s+(?:above|over|older)|or\s+(?:above|over|older))/))) {
-    lo = +m[1];
-  } else if ((m = t.match(/\b(?:under|below|younger than|less than)\s+(\d{1,3})\b/))) {
-    hi = Math.max(0, +m[1] - 1);
-  } else if ((m = t.match(/\bup\s*to\s+(\d{1,3})\b/))) {
-    hi = +m[1];
-  } else if (/\b(children|child|kids?)\b/.test(t)) { lo = 0; hi = 15; }
-  else if (/\byouth\b/.test(t)) { lo = 16; hi = 30; }
-  else if (/\badults\b/.test(t)) { lo = 31; hi = 60; }
-  else if (/\b(seniors?|senior citizens?|elderly)\b/.test(t)) { lo = 61; }
-  if (lo !== "" && (lo < 0 || lo > 120)) lo = "";
-  if (hi !== "" && (hi < 0 || hi > 120)) hi = "";
-  return { lo: lo, hi: hi };
 }
 
 function parseExtraCols(t) {
