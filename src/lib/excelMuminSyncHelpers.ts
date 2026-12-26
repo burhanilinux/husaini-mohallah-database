@@ -275,3 +275,79 @@ export function buildOrganisationSyncPlan(
   });
   return { entries, newOrganisations, memberships };
 }
+
+
+export interface ExcelSectorInchargeRecord {
+  id: unknown;
+  masool_its?: unknown;
+  masool_name?: unknown;
+  incharge_its_id?: unknown;
+}
+
+export interface ExcelSubSectorInchargeRecord {
+  id: unknown;
+  musaid_its?: unknown;
+  musaid_name?: unknown;
+  incharge_its_id?: unknown;
+}
+
+export interface ExcelInchargeUpdate {
+  id: unknown;
+  patch: Record<string, unknown>;
+}
+
+/** Build sector update payloads, preserving existing app-side Masool assignments. */
+export function buildSectorInchargeUpdates(
+  assignments: Readonly<Record<string, ExcelInchargeAssignment>>,
+  sectorIdByName: Readonly<Record<string, number>>,
+  sectors: readonly ExcelSectorInchargeRecord[],
+): ExcelInchargeUpdate[] {
+  return Object.keys(assignments).flatMap((sector) => {
+    const id = sectorIdByName[sector];
+    if (!id) return [];
+    const data = assignments[sector];
+    const currentSector = sectors.find((item) => Number(item.id) === Number(id)) || {};
+    const hasMasool = !!(
+      text(currentSector.masool_its) ||
+      text(currentSector.masool_name) ||
+      currentSector.incharge_its_id
+    );
+    const patch: Record<string, unknown> = {};
+    if (!hasMasool) {
+      if (data.its) {
+        patch.incharge_its_id = data.its;
+        patch.masool_its = String(data.its);
+      }
+      if (data.name) patch.masool_name = data.name;
+    }
+    return Object.keys(patch).length ? [{ id, patch }] : [];
+  });
+}
+
+/** Build sub-sector update payloads, preserving existing app-side Musaid assignments. */
+export function buildSubSectorInchargeUpdates(
+  assignments: Readonly<Record<string, ExcelInchargeAssignment>>,
+  subSectorIdByKey: Readonly<Record<string, number>>,
+  subSectors: readonly ExcelSubSectorInchargeRecord[],
+): ExcelInchargeUpdate[] {
+  return Object.keys(assignments).flatMap((key) => {
+    const id = subSectorIdByKey[key];
+    if (!id) return [];
+    const data = assignments[key];
+    const currentSub = subSectors.find((item) => Number(item.id) === Number(id)) || {};
+    const hasMusaid = !!(
+      text(currentSub.musaid_its) ||
+      text(currentSub.musaid_name) ||
+      currentSub.incharge_its_id
+    );
+    const patch: Record<string, unknown> = {};
+    if (!hasMusaid) {
+      if (data.its) {
+        patch.incharge_its_id = data.its;
+        patch.musaid_its = String(data.its);
+      }
+      if (data.name) patch.musaid_name = data.name;
+    }
+    return Object.keys(patch).length ? [{ id, patch }] : [];
+  });
+}
