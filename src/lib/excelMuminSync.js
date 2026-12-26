@@ -1,5 +1,6 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
 import { buildOrganisationSyncPlan, buildSectorCreationPlan, buildSubSectorCreationPlan, buildSectorInchargeUpdates, buildSubSectorInchargeUpdates, collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
+import { buildFamilySyncPlan } from "./excelMuminFamilySyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -170,17 +171,12 @@ export async function syncMuminExcel(rows, meta, progress) {
   families.forEach(function (f) { if (f.hof_its_id !== null && !existingHofIds[f.hof_its_id]) f.hof_its_id = null; });
 
   var existingFamilyRows = await sbGet("families", "select=family_id,hof_its_id&order=family_id.asc");
-  var existingFamilyById = {};
-  (existingFamilyRows || []).forEach(function (f) { existingFamilyById[String(f.family_id)] = f; });
-
-  var newFamilies = families.filter(function (f) { return !existingFamilyById[String(f.family_id)]; });
+  var familySyncPlan = buildFamilySyncPlan(families, existingFamilyRows || []);
+  var newFamilies = familySyncPlan.newFamilies;
   if (newFamilies.length) await chunksUpsert("families", newFamilies, "family_id", 200);
 
   // Excel wins: update the HOF on existing families whenever it differs.
-  var hofUpdates = families.filter(function (f) {
-    var row = existingFamilyById[String(f.family_id)];
-    return row && f.hof_its_id !== null && String(row.hof_its_id) !== String(f.hof_its_id);
-  });
+  var hofUpdates = familySyncPlan.hofUpdates;
   for (var hb = 0; hb < hofUpdates.length; hb += 20) {
     await Promise.all(hofUpdates.slice(hb, hb + 20).map(function (f) {
       return sbUpdateWhere("families", "family_id=eq." + encodeURIComponent(f.family_id), { hof_its_id: f.hof_its_id });
