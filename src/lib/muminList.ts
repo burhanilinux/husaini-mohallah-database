@@ -1,13 +1,14 @@
-import type { MuminListSourceData } from "../types/mumin";
+import type { MuminListRow, MuminListSourceData } from "../types/mumin";
 
 /**
  * Raw row returned by the slim AppContext query.
- * PostgREST aliases the two projected JSON keys as hof_id and hof_fm_type.
+ * Its selected database columns follow MuminListRow; PostgREST aliases the
+ * two projected JSON keys as hof_id and hof_fm_type.
  */
-export interface MuminListQueryRow extends Record<string, unknown> {
+export type MuminListQueryRow = Omit<MuminListRow, "source_data"> & {
   hof_id?: string | null;
   hof_fm_type?: string | null;
-}
+};
 
 /** Same row after restoring the two projected JSON keys under source_data. */
 export type NormalizedMuminListQueryRow = MuminListQueryRow & {
