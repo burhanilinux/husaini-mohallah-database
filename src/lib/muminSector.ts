@@ -95,7 +95,7 @@ export function countMumineenInSubSector<T extends { sub_sector_id?: SubSectorId
 
 /** Count members assigned to any of the supplied sub-sector IDs. */
 export function countMembersAssignedToSubSectors<
-  T extends { sub_sector_id?: string | number | null },
+  T extends { sub_sector_id?: SubSectorId | null },
 >(
   members: readonly T[],
   subSectorIds: readonly SubSectorId[],
