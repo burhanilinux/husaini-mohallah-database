@@ -4,6 +4,9 @@
 // only through printableNotes() (flagged + user ticked the print checkbox).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sbGet, sbInsert, sbUpdate, sbDelete } from "./supabase.js";
+import { noteLines, splitStamp } from "./noteText.ts";
+
+export { nowStamp, splitStamp, stampNote, noteLines } from "./noteText.ts";
 
 // kind: "mumin" (id = mumin_data.id) or "family" (id = families.family_id)
 export function useRecordNotes(kind, id, enabled) {
@@ -51,44 +54,6 @@ export function useRecordNotes(kind, id, enabled) {
 // Only flagged notes, and only when the user opted in at print time.
 export function printableNotes(notes, include) {
   return include ? (notes || []).filter(function (n) { return n.is_printable; }) : [];
-}
-
-var STAMP_RE = /\s*\[(\d{1,2} [A-Za-z]{3,4} \d{4}, \d{2}:\d{2})\]\s*$/;
-
-export function nowStamp() {
-  var parts = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(new Date());
-  var fields = {};
-  parts.forEach(function (p) { fields[p.type] = p.value; });
-  return fields.day + " " + fields.month + " " + fields.year + ", " + fields.hour + ":" + fields.minute;
-}
-
-export function splitStamp(line) {
-  var s = String(line == null ? "" : line);
-  var m = STAMP_RE.exec(s);
-  return m ? { text: s.slice(0, m.index).trim(), stamp: m[1] } : { text: s.trim(), stamp: "" };
-}
-
-// Preserve unchanged lines, including unstamped lines in older notes.
-export function stampNote(text, previous) {
-  var prev = new Set(String(previous == null ? "" : previous).split(/\r?\n/).map(function (l) { return l.trim(); }));
-  var stamp = nowStamp();
-  return String(text == null ? "" : text).split(/\r?\n/).map(function (line) {
-    var t = line.trim();
-    if (!t || prev.has(t)) return t;
-    var parts = splitStamp(t);
-    return parts.text ? parts.text + " [" + stamp + "]" : "";
-  }).filter(Boolean).join("\n");
-}
-
-// Each non-empty line of a note is one bullet. Leading "-", "*", "•" typed by
-// the user are stripped so they are never doubled up.
-export function noteLines(note) {
-  return String(note == null ? "" : note).split(/\r?\n/).map(function (line) {
-    return line.replace(/^\s*[-*•–]+\s*/, "").trim();
-  }).filter(Boolean);
 }
 
 function esc(v) {
