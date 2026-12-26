@@ -306,7 +306,7 @@ export function buildSectorInchargeUpdates(
     const id = sectorIdByName[sector];
     if (!id) return [];
     const data = assignments[sector];
-    const currentSector = sectors.find((item) => Number(item.id) === Number(id)) || {};
+    const currentSector = sectors.find((item) => Number(item.id) === Number(id)) || ({} as ExcelSectorInchargeRecord);
     const hasMasool = !!(
       text(currentSector.masool_its) ||
       text(currentSector.masool_name) ||
@@ -334,7 +334,7 @@ export function buildSubSectorInchargeUpdates(
     const id = subSectorIdByKey[key];
     if (!id) return [];
     const data = assignments[key];
-    const currentSub = subSectors.find((item) => Number(item.id) === Number(id)) || {};
+    const currentSub = subSectors.find((item) => Number(item.id) === Number(id)) || ({} as ExcelSubSectorInchargeRecord);
     const hasMusaid = !!(
       text(currentSub.musaid_its) ||
       text(currentSub.musaid_name) ||
