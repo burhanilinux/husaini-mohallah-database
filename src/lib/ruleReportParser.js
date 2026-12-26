@@ -1,4 +1,5 @@
 import { parseAge } from "./reportAgeParser.ts";
+import { parseExtraCols } from "./reportExtraColumns.ts";
 
 // Free, offline "describe your report" parser. No AI, no API key, nothing is sent anywhere.
 // parseReportRequest(text, fieldOptions, sectors) -> { recognized, spec, understood[], notes[] }
@@ -6,8 +7,6 @@ import { parseAge } from "./reportAgeParser.ts";
 // extraCols, layout) and should still be passed through sanitizeSpec() before use.
 
 function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-function titleCase(s) { s = String(s).trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
-var NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 
 // Phrase -> field key. Checked on the lower-cased sentence.
 var SYNONYMS = [
@@ -64,35 +63,6 @@ function findSector(t, sectors) {
     }
   });
   return best;
-}
-
-function parseExtraCols(t) {
-  var out = [];
-  function add(label) {
-    label = titleCase(label);
-    if (!label) return;
-    if (out.some(function (x) { return x.toLowerCase() === label.toLowerCase(); })) return;
-    out.push(label);
-  }
-  // "blank columns for signature and remarks", "extra column named Sign-off"
-  var list = t.match(/\b(?:blank|extra|empty)\s+columns?\s+(?:for|named|called|:)?\s*([a-z][a-z ,&\/-]*)/);
-  if (list) {
-    var chunk = list[1].split(/\b(?:with|in|of|on|landscape|portrait|sorted|sector|sheet|and\s+(?:photo|its|phone|name))\b/)[0];
-    chunk.split(/,|&|\/|\band\b/).forEach(function (p) { add(p.trim()); });
-  }
-  if (!out.length) {
-    var n = t.match(/\b(\d|one|two|three|four|five|six)\s+(?:blank|empty|extra)\s+columns?\b/);
-    if (n) {
-      var count = Math.min(6, NUMBER_WORDS[n[1]] || +n[1] || 0);
-      for (var i = 1; i <= count; i++) add("Blank " + i);
-    }
-  }
-  if (/\bsignatures?\b|\bsign\s+column\b/.test(t)) add("Signature");
-  if (/\bremarks?\b|\bcomments?\b|\bnotes?\s+column\b/.test(t)) add("Remarks");
-  if (/\battendance\b|\bpresent\b|\btick\b/.test(t)) add("Present");
-  if (/\bamount\b|\bcollection\b|\breceived\b/.test(t)) add("Amount");
-  if (/\breceipt\b/.test(t)) add("Receipt No");
-  return out.slice(0, 6);
 }
 
 export function parseReportRequest(text, fieldOptions, sectors) {
