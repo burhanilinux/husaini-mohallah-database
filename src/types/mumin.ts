@@ -7,6 +7,13 @@
  * source_data record.
  */
 
+/** Database identifiers may be returned as numbers or strings by different data paths. */
+export type DatabaseId = string | number;
+
+/** IDs used by sector and sub-sector relationships. */
+export type SectorId = DatabaseId;
+export type SubSectorId = DatabaseId;
+
 /** ITS is kept as text for matching and display so leading zeroes are preserved. */
 export type ItsNumber = string;
 
@@ -32,7 +39,7 @@ export interface MuminListRow {
   email: string | null;
   address: string | null;
   area_sector: string | null;
-  sub_sector_id: number | null;
+  sub_sector_id: SubSectorId | null;
   sabil_no: string | null;
   family_id: string | number | null;
   spouse_its_id: ItsId;

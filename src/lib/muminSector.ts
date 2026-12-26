@@ -1,15 +1,16 @@
+import type { SectorId, SubSectorId } from "../types/mumin";
 import { findMuminByIts } from "./muminIdentity";
 
 export interface SectorLookupRecord {
-  id: string | number;
+  id: SectorId;
   name?: string | null;
   masool_its?: string | number | null;
   masool_name?: string | null;
 }
 
 export interface SubSectorLookupRecord {
-  id: string | number;
-  sector_id?: string | number | null;
+  id: SubSectorId;
+  sector_id?: SectorId | null;
   name?: string | null;
   musaid_its?: string | number | null;
   musaid_name?: string | null;
@@ -17,7 +18,7 @@ export interface SubSectorLookupRecord {
 
 export interface MuminSectorAssignment {
   area_sector?: string | null;
-  sub_sector_id?: string | number | null;
+  sub_sector_id?: SubSectorId | null;
 }
 
 export interface SectorLookupMember extends MuminSectorAssignment {
@@ -69,9 +70,9 @@ export function getMuminSectorInfo(
 }
 
 /** Return sub-sectors assigned to a sector using the existing strict ID match. */
-export function getSubSectorsForSector<T extends { sector_id?: string | number | null }>(
+export function getSubSectorsForSector<T extends { sector_id?: SectorId | null }>(
   subSectors: readonly T[],
-  sectorId: string | number | null | undefined,
+  sectorId: SectorId | null | undefined,
 ): T[] {
   return subSectors.filter((subSector) => subSector.sector_id === sectorId);
 }
@@ -85,19 +86,19 @@ export function countMumineenInSector<T extends { area_sector?: string | null }>
 }
 
 /** Count members whose sub-sector ID exactly matches the requested ID. */
-export function countMumineenInSubSector<T extends { sub_sector_id?: string | number | null }>(
+export function countMumineenInSubSector<T extends { sub_sector_id?: SubSectorId | null }>(
   members: readonly T[],
-  subSectorId: string | number | null | undefined,
+  subSectorId: SubSectorId | null | undefined,
 ): number {
   return members.filter((member) => member.sub_sector_id === subSectorId).length;
 }
 
 /** Count members assigned to any of the supplied sub-sector IDs. */
 export function countMembersAssignedToSubSectors<
-  T extends { sub_sector_id?: string | number | null },
+  T extends { sub_sector_id?: SubSectorId | null },
 >(
   members: readonly T[],
-  subSectorIds: readonly (string | number)[],
+  subSectorIds: readonly SubSectorId[],
 ): number {
   return members.filter((member) => {
     const subSectorId = member.sub_sector_id;
