@@ -4,6 +4,7 @@ import { buildFamilySyncPlan } from "./excelMuminFamilySyncHelpers.ts";
 import { buildSpouseSyncPlan } from "./excelMuminSpouseSyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
+import { buildMuminImportLogPayload } from "./excelMuminImportLog.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
 
 export const SOURCE_COLUMNS = [
@@ -44,19 +45,7 @@ async function chunksUpsert(table, rows, conflict, chunkSize) {
 // failure to the person who just successfully synced their data.
 export async function logImportRun(meta, counts) {
   try {
-    var total = counts
-      ? (counts.new || 0) + (counts.updated || 0) + (counts.unchanged || 0) + (counts.conflicts || 0) + (counts.invalid || 0)
-      : null;
-    await sbInsert("import_log", {
-      file_name: (meta && meta.fileName) || null,
-      imported_by: (meta && meta.importedBy) || null,
-      total_rows: total,
-      new_count: counts ? counts.new : null,
-      updated_count: counts ? counts.updated : null,
-      unchanged_count: counts ? counts.unchanged : null,
-      conflict_count: counts ? counts.conflicts : null,
-      invalid_count: counts ? counts.invalid : null,
-    });
+    await sbInsert("import_log", buildMuminImportLogPayload(meta, counts));
   } catch (_e) {
     // Swallow — import history is a convenience, not a correctness guarantee.
   }
