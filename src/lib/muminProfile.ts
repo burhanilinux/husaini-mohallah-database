@@ -1,4 +1,5 @@
-type ProfileFieldMapEntry = readonly [keyof MuminExtendedProfile, string | null, string];
+type ProfileDataKey = Exclude<keyof MuminExtendedProfile, "hasSourceData" | "isDataVerified" | "isPhotoVerified">;
+type ProfileFieldMapEntry = readonly [ProfileDataKey, string | null, string];
 
 export interface MuminExtendedProfile {
   occupation: unknown;
