@@ -50,8 +50,8 @@ export function parseAge(t: string): ParsedAgeRange {
     lo = 61;
   }
 
-  if (lo !== "" && (lo < 0 || lo > 120)) lo = "";
-  if (hi !== "" && (hi < 0 || hi > 120)) hi = "";
+  if (typeof lo === "number" && (lo < 0 || lo > 120)) lo = "";
+  if (typeof hi === "number" && (hi < 0 || hi > 120)) hi = "";
 
   return { lo, hi };
 }
