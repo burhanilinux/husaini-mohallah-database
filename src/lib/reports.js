@@ -1,16 +1,9 @@
 import { sortFamilyMembers } from "./utils.js";
+import { reportSourceData as ext, getReportValue as getVal, getReportMuminAge as getMuminAgeLocal } from "./reportRowHelpers.ts";
 // ── Report row builders ──────────────────────────────────────────
 // Each function takes whatever slice of app state it needs and returns
 // { cols, rows, filename } — consumed by both the Reports page print
 // view and the Excel (.xls) export button.
-
-function ext(m) { return (m && m.source_data) || {}; }
-function getVal(m, col, key) { return (m && (m[col] || ext(m)[key])) || ""; }
-function getMuminAgeLocal(m, calcAge) {
-  if (!m) return null;
-  var fromDob = calcAge(m.dob);
-  return fromDob !== null ? fromDob : (m.age === 0 || m.age ? Number(m.age) : null);
-}
 
 export function buildReportRows(reportId, extra, ctx) {
   var muminData = ctx.muminData || [];
