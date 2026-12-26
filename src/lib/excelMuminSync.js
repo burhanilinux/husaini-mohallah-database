@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { buildOrganisationSyncPlan, collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
+import { buildOrganisationSyncPlan, buildSectorInchargeUpdates, buildSubSectorInchargeUpdates, collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -203,31 +203,17 @@ export async function syncMuminExcel(rows, meta, progress) {
   // ── Masool (sector incharge): only fill unassigned app values ────
   report("Linking sector incharges", 0, source.length);
   var sectorInchargeByName = collectSectorInchargeAssignments(source, existingInchargeIds);
-  await Promise.all(Object.keys(sectorInchargeByName).map(async function (sector) {
-    var data = sectorInchargeByName[sector], id = sectorIdByName[sector]; if (!id) return;
-    var patch = {};
-    var currentSector = sectors.find(function (s) { return Number(s.id) === Number(id); }) || {};
-    var hasMasool = !!(text(currentSector.masool_its) || text(currentSector.masool_name) || currentSector.incharge_its_id);
-    if (!hasMasool) {
-      if (data.its) { patch.incharge_its_id = data.its; patch.masool_its = String(data.its); }
-      if (data.name) patch.masool_name = data.name;
-    }
-    if (Object.keys(patch).length) await sbUpdateWhere("sectors", "id=eq." + encodeURIComponent(id), patch);
+  var sectorInchargeUpdates = buildSectorInchargeUpdates(sectorInchargeByName, sectorIdByName, sectors);
+  await Promise.all(sectorInchargeUpdates.map(function (update) {
+    return sbUpdateWhere("sectors", "id=eq." + encodeURIComponent(update.id), update.patch);
   }));
 
   // ── Musaid (sub-sector incharge): only fill unassigned app values ─
   report("Linking sub-sector incharges", 0, source.length);
   var subInchargeByKey = collectSubSectorInchargeAssignments(source, existingInchargeIds);
-  await Promise.all(Object.keys(subInchargeByKey).map(async function (key) {
-    var id = subSectorIdByKey[key]; if (!id) return;
-    var data = subInchargeByKey[key], patch = {};
-    var currentSub = subSectors.find(function (s) { return Number(s.id) === Number(id); }) || {};
-    var hasMusaid = !!(text(currentSub.musaid_its) || text(currentSub.musaid_name) || currentSub.incharge_its_id);
-    if (!hasMusaid) {
-      if (data.its) { patch.incharge_its_id = data.its; patch.musaid_its = String(data.its); }
-      if (data.name) patch.musaid_name = data.name;
-    }
-    if (Object.keys(patch).length) await sbUpdateWhere("sub_sectors", "id=eq." + encodeURIComponent(id), patch);
+  var subSectorInchargeUpdates = buildSubSectorInchargeUpdates(subInchargeByKey, subSectorIdByKey, subSectors);
+  await Promise.all(subSectorInchargeUpdates.map(function (update) {
+    return sbUpdateWhere("sub_sectors", "id=eq." + encodeURIComponent(update.id), update.patch);
   }));
 
   report("Synchronizing organisations", 0, source.length);
