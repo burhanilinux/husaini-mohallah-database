@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAppContext } from "../context/AppContext.jsx";
-import { getExtendedProfile } from "../lib/muminProfile.js";
+import { getExtendedProfile } from "../lib/muminProfile.ts";
 import { toXLS } from "../lib/utils.js";
 
 export function DataQualityPage() {
