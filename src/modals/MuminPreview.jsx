@@ -6,7 +6,7 @@ import { usePhotoUrl } from "../lib/usePhotoUrl.js";
 import { getPhotoUrl } from "../lib/storage.js";
 import { sbGet } from "../lib/supabase.js";
 import { getMuminAge, sortFamilyMembers } from "../lib/utils.js";
-import { getExtendedProfile } from "../lib/muminProfile.js";
+import { getExtendedProfile } from "../lib/muminProfile.ts";
 import { printIdCard } from "../lib/print.js";
 import { printMuminA4, printMuminA5, printMuminFullProfile } from "../lib/muminA4Print.js";
 import { useRecordNotes, printableNotes } from "../lib/notes.js";

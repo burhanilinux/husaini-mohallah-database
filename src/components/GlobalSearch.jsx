@@ -1,5 +1,5 @@
 import { useAppContext } from "../context/AppContext.jsx";
-import { getExtendedProfile } from "../lib/muminProfile.js";
+import { getExtendedProfile } from "../lib/muminProfile.ts";
 
 export function GlobalSearch() {
   var ctx = useAppContext();
