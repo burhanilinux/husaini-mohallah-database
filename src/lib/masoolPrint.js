@@ -1,11 +1,6 @@
 import { getPhotoUrl } from "./storage.js";
 import { printHtml } from "./printFrame.js";
-
-function esc(v) {
-  return String(v == null ? "" : v)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
+import { esc, leadHtml, hofTable } from "./masoolPrintHelpers.ts";
 
 var CSS = [
   "@page{size:A4;margin:12mm}",
@@ -35,29 +30,6 @@ var CSS = [
   ".footer{margin-top:10px;padding-top:5px;border-top:1px solid #ddd;display:flex;justify-content:space-between;font-size:7pt;color:#888}",
   "@media screen{body{background:#eee;padding:18px}.sector{background:#fff;padding:12mm;margin:0 auto 16px;max-width:210mm;box-shadow:0 2px 12px rgba(0,0,0,.12)}}"
 ].join("");
-
-// Masool / Musaid header card: photo, role, name, ITS, phone.
-function leadHtml(role, name, its, phone, photoUrl, photoMap, tag, extraStyle) {
-  var url = photoUrl ? photoMap[photoUrl] : null;
-  var initial = esc((name || "?").trim().charAt(0).toUpperCase());
-  var photo = url ? "<img class='ph' src='" + esc(url) + "' alt=''>" : "<div class='ph e'>" + initial + "</div>";
-  return "<div class='lead'" + (extraStyle ? " style='" + extraStyle + "'" : "") + ">" + photo +
-    "<div class='info'><span class='role'>" + esc(role) + "</span><span class='nm'>" + esc(name || "Not assigned") + "</span>" +
-    "<span class='meta'>ITS: " + esc(its || "—") + " &nbsp;·&nbsp; Phone: " + esc(phone || "—") + "</span></div>" +
-    (tag ? "<div class='tag'>" + tag + "</div>" : "") + "</div>";
-}
-
-function hofTable(hofs, photoMap) {
-  if (!hofs.length) return "<div class='empty'>No HOF records found.</div>";
-  var h = "<table><thead><tr><th>#</th><th>Photo</th><th>HOF Name</th><th>ITS No.</th><th>Phone</th></tr></thead><tbody>";
-  hofs.forEach(function (m, i) {
-    var url = m.photo_url ? photoMap[m.photo_url] : null;
-    var initial = esc((m.name || "?").trim().charAt(0).toUpperCase());
-    var photo = url ? "<img class='ph' src='" + esc(url) + "' alt=''>" : "<div class='ph e'>" + initial + "</div>";
-    h += "<tr><td class='n'>" + (i + 1) + "</td><td class='p'>" + photo + "</td><td><strong>" + esc(m.name || "—") + "</strong></td><td>" + esc(m.its || "—") + "</td><td>" + esc(m.phone || "—") + "</td></tr>";
-  });
-  return h + "</tbody></table>";
-}
 
 // sectors: [{ name, hideMasool?, masoolName, masoolIts, masoolPhone, masoolPhoto,
 //             hofs:[{name,its,phone,photo_url}], unassignedHofs:[...],
