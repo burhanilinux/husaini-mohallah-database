@@ -2,10 +2,31 @@ import type { MuminListRow, MuminListSourceData } from "../types/mumin";
 
 /**
  * Raw row returned by the slim AppContext query.
- * Its selected database columns follow MuminListRow; PostgREST aliases the
- * two projected JSON keys as hof_id and hof_fm_type.
+ * Keep the selected core columns tied to MuminListRow while allowing the
+ * additional mirrored profile columns selected by AppContext to pass through.
  */
-export type MuminListQueryRow = Omit<MuminListRow, "source_data"> & {
+export type MuminListQueryRow = Pick<
+  MuminListRow,
+  | "id"
+  | "its_id"
+  | "its_number"
+  | "name"
+  | "dob"
+  | "age"
+  | "gender"
+  | "phone"
+  | "email"
+  | "address"
+  | "area_sector"
+  | "sub_sector_id"
+  | "sabil_no"
+  | "family_id"
+  | "spouse_its_id"
+  | "status"
+  | "photo_url"
+  | "deleted_at"
+> & Record<string, unknown> & {
+  /** PostgREST aliases the two projected source_data keys. */
   hof_id?: string | null;
   hof_fm_type?: string | null;
 };
