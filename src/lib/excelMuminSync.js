@@ -1,5 +1,5 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
-import { buildOrganisationSyncPlan, buildSectorInchargeUpdates, buildSubSectorInchargeUpdates, collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
+import { buildOrganisationSyncPlan, buildSectorCreationPlan, buildSubSectorCreationPlan, buildSectorInchargeUpdates, buildSubSectorInchargeUpdates, collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -84,11 +84,11 @@ export async function syncMuminExcel(rows, meta, progress) {
 
   var referenceKeys = collectSectorReferenceKeys(source);
   var sectorNames = referenceKeys.sectorNames;
-  var sectorIdByName = {};
-  sectors.forEach(function (s) { sectorIdByName[text(s.name)] = Number(s.id); });
-  var newSectorNames = Object.keys(sectorNames).sort().filter(function (n) { return !sectorIdByName[n]; });
+  var sectorCreationPlan = buildSectorCreationPlan(sectorNames, sectors);
+  var sectorIdByName = sectorCreationPlan.sectorIdByName;
+  var newSectorNames = sectorCreationPlan.newSectorNames;
   if (newSectorNames.length) {
-    var newSectors = newSectorNames.map(function (name) { return { name: name, masool_its: null, masool_name: null, masool_phone: "", incharge_its_id: null }; });
+    var newSectors = sectorCreationPlan.newSectors;
     var insertedSectors = await sbUpsert("sectors", newSectors, "name");
     (insertedSectors || []).forEach(function (s) { sectorIdByName[text(s.name)] = Number(s.id); });
     sectors = await sbGet("sectors", "order=id.asc");
@@ -96,13 +96,11 @@ export async function syncMuminExcel(rows, meta, progress) {
   }
 
   var subKeySet = referenceKeys.subKeySet;
-  var subSectorIdByKey = {};
-  subSectors.forEach(function (s) { var sec = sectors.find(function (x) { return Number(x.id) === Number(s.sector_id); }); if (sec) subSectorIdByKey[text(sec.name) + "\u0000" + text(s.name)] = Number(s.id); });
-  var newSubKeys = Object.keys(subKeySet).sort().filter(function (k) { return !subSectorIdByKey[k]; });
+  var subSectorCreationPlan = buildSubSectorCreationPlan(subKeySet, sectorIdByName, sectors, subSectors);
+  var subSectorIdByKey = subSectorCreationPlan.subSectorIdByKey;
+  var newSubKeys = subSectorCreationPlan.newSubKeys;
   if (newSubKeys.length) {
-    var newSubs = newSubKeys.map(function (key) {
-      var parts = key.split("\u0000"); return { sector_id: sectorIdByName[parts[0]], name: parts[1], musaid_its: null, musaid_name: null, musaid_phone: "", incharge_its_id: null };
-    });
+    var newSubs = subSectorCreationPlan.newSubSectors;
     var insertedSubs = await sbUpsert("sub_sectors", newSubs, "sector_id,name");
     (insertedSubs || []).forEach(function (s) { var sec = sectors.find(function (x) { return Number(x.id) === Number(s.sector_id); }); if (sec) subSectorIdByKey[text(sec.name) + "\u0000" + text(s.name)] = Number(s.id); });
     subSectors = await sbGet("sub_sectors", "order=id.asc");

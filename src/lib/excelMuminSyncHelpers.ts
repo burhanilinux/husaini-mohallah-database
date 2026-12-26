@@ -351,3 +351,97 @@ export function buildSubSectorInchargeUpdates(
     return Object.keys(patch).length ? [{ id, patch }] : [];
   });
 }
+
+
+export interface ExcelSectorRecordForCreation {
+  id: unknown;
+  name: unknown;
+}
+
+export interface ExcelSubSectorRecordForCreation {
+  id: unknown;
+  name: unknown;
+  sector_id: unknown;
+}
+
+export interface ExcelSectorCreationPlan {
+  sectorIdByName: Record<string, number>;
+  newSectorNames: string[];
+  newSectors: Array<{
+    name: string;
+    masool_its: null;
+    masool_name: null;
+    masool_phone: string;
+    incharge_its_id: null;
+  }>;
+}
+
+/** Plan missing sector inserts while preserving the writer's sorted key order. */
+export function buildSectorCreationPlan(
+  sectorNames: Readonly<Record<string, true>>,
+  sectors: readonly ExcelSectorRecordForCreation[],
+): ExcelSectorCreationPlan {
+  const sectorIdByName: Record<string, number> = {};
+  sectors.forEach((sector) => {
+    sectorIdByName[text(sector.name)] = Number(sector.id);
+  });
+  const newSectorNames = Object.keys(sectorNames)
+    .sort()
+    .filter((name) => !sectorIdByName[name]);
+  const newSectors = newSectorNames.map((name) => ({
+    name,
+    masool_its: null,
+    masool_name: null,
+    masool_phone: "",
+    incharge_its_id: null,
+  }));
+  return { sectorIdByName, newSectorNames, newSectors };
+}
+
+export interface ExcelSubSectorCreationPlan {
+  subSectorIdByKey: Record<string, number>;
+  newSubKeys: string[];
+  newSubSectors: Array<{
+    sector_id: number | undefined;
+    name: string;
+    musaid_its: null;
+    musaid_name: null;
+    musaid_phone: string;
+    incharge_its_id: null;
+  }>;
+}
+
+/** Plan missing sub-sector inserts without changing key construction or sort order. */
+export function buildSubSectorCreationPlan(
+  subKeySet: Readonly<Record<string, true>>,
+  sectorIdByName: Readonly<Record<string, number>>,
+  sectors: readonly ExcelSectorRecordForCreation[],
+  subSectors: readonly ExcelSubSectorRecordForCreation[],
+): ExcelSubSectorCreationPlan {
+  const subSectorIdByKey: Record<string, number> = {};
+  subSectors.forEach((subSector) => {
+    const sector = sectors.find(
+      (item) => Number(item.id) === Number(subSector.sector_id),
+    );
+    if (sector) {
+      subSectorIdByKey[
+        text(sector.name) + "\u0000" + text(subSector.name)
+      ] = Number(subSector.id);
+    }
+  });
+  const newSubKeys = Object.keys(subKeySet)
+    .sort()
+    .filter((key) => !subSectorIdByKey[key]);
+  const newSubSectors = newSubKeys.map((key) => {
+    const parts = key.split("\u0000");
+    return {
+      sector_id: sectorIdByName[parts[0]],
+      name: parts[1],
+      musaid_its: null,
+      musaid_name: null,
+      musaid_phone: "",
+      incharge_its_id: null,
+    };
+  });
+  return { subSectorIdByKey, newSubKeys, newSubSectors };
+}
