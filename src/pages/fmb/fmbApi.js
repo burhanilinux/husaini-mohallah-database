@@ -1,6 +1,8 @@
 import { getToken, refreshSession, clearStoredSession } from '../../lib/supabase';
 import { printHtml } from '../../lib/printFrame.js';
 
+export { dateRange, toISO, today } from './fmbDateHelpers.ts';
+
 // ADJUST to your mumin_data column names
 export var MUMIN = { name: 'name', its: 'its_number', sector: 'area_sector' };
 
@@ -36,16 +38,6 @@ export function dbRpc(fn, args) { return api('POST', 'rpc/' + fn, args || {}); }
 
 export function mSelect() {
   return 'mumin:mumin_data(' + MUMIN.name + ',' + MUMIN.its + ',' + MUMIN.sector + ')';
-}
-export function toISO(d) {
-  var m = d.getMonth() + 1, day = d.getDate();
-  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
-}
-export function today() { return toISO(new Date()); }
-export function dateRange(a, b) {
-  var out = [], d = new Date(a + 'T00:00:00'), e = new Date(b + 'T00:00:00');
-  while (d <= e) { out.push(toISO(d)); d.setDate(d.getDate() + 1); }
-  return out;
 }
 export function esc(s) {
   return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;');
