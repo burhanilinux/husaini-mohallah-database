@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { sanitizeSpec } from "../lib/aiReportSpec.js";
+import { sanitizeSpec } from "../lib/aiReportSpec.ts";
 import { parseReportRequest } from "../lib/ruleReportParser.js";
 
 var EXAMPLES = [
