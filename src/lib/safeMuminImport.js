@@ -1,6 +1,7 @@
 import { analyzeMuminExcel } from "./excelMuminPreview.js";
 import { syncMuminExcel } from "./excelMuminSync.js";
 import { sbGet } from "./supabase.js";
+import { buildMuminImportBlockingMessage } from "./excelMuminImportGuard.ts";
 
 // The UI preview is helpful, but correctness must not depend on the UI state.
 // Re-run the blocking checks immediately before any database writes.
@@ -13,16 +14,8 @@ export async function safeSyncMuminExcel(rows, existingRows, options) {
   var deletedRows = await sbGet("mumin_data", "deleted_at=not.is.null&select=id,its_id,its_number,name,dob,age,gender,phone,email,address,area_sector,family_id,spouse_its_id,status,deleted_at");
   var analysis = analyzeMuminExcel(source, existing.concat(deletedRows || []), opts.existingSectorNames || []);
 
-  if (analysis.blocking) {
-    var duplicateCount = (analysis.details.conflicts || []).filter(function (item) {
-      return String(item.reason || "").indexOf("Duplicate ITS_ID") === 0;
-    }).length;
-    var invalidCount = analysis.counts.invalid || 0;
-    var reasons = [];
-    if (invalidCount) reasons.push(invalidCount + " invalid row(s)");
-    if (duplicateCount) reasons.push(duplicateCount + " duplicate ITS_ID conflict(s)");
-    throw new Error("Synchronization blocked: " + reasons.join(" and ") + ". Resolve the preview errors before importing.");
-  }
+  var blockingMessage = buildMuminImportBlockingMessage(analysis);
+  if (blockingMessage) throw new Error(blockingMessage);
 
   var syncResult = await syncMuminExcel(source, {
     fileName: opts.fileName || null,
