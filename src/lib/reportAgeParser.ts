@@ -6,7 +6,7 @@ export interface ParsedAgeRange {
 export function parseAge(t: string): ParsedAgeRange {
   let m: RegExpMatchArray | null;
   let lo: number | "" = "";
-  let hi: number | "";
+  let hi: number | "" = "";
 
   function range(a: string, b: string): { lo: number; hi: number } {
     const first = Number(a);
