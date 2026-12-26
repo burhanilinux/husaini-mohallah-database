@@ -1,42 +1,10 @@
 import { esc, openPrint } from './fmbApi';
+import { amountWords, modeLabel, money, typeLabel, MODE_LIST } from './fmbFormatHelpers.ts';
+
+export { amountWords, modeLabel, money, typeLabel, MODE_LIST } from './fmbFormatHelpers.ts';
 
 var ORG = 'Faizul Mawaid Burhaniyah';
 var SUB = 'Husaini Mohallah';
-var MODES = { cash: 'Cash', cheque: 'Cheque', online_transfer: 'Online transfer', upi: 'UPI', card: 'Card' };
-export var MODE_LIST = ['cash', 'cheque', 'online_transfer', 'upi', 'card'];
-export function modeLabel(m) { return MODES[m] || m; }
-
-export function money(n) {
-  return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-}
-
-var ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
-  'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-var TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-function below100(n) { return n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + ONES[n % 10] : ''); }
-function below1000(n) {
-  var h = Math.floor(n / 100), r = n % 100, s = '';
-  if (h) s = ONES[h] + ' Hundred';
-  if (r) s += (s ? ' ' : '') + below100(r);
-  return s;
-}
-export function amountWords(amount) {
-  var total = Math.round((Number(amount) || 0) * 100);
-  var n = Math.floor(total / 100), paise = total % 100;
-  var parts = [];
-  var cr = Math.floor(n / 10000000); n = n % 10000000;
-  var lk = Math.floor(n / 100000); n = n % 100000;
-  var th = Math.floor(n / 1000); n = n % 1000;
-  if (cr) parts.push(below1000(cr) + ' Crore');
-  if (lk) parts.push(below100(lk) + ' Lakh');
-  if (th) parts.push(below100(th) + ' Thousand');
-  if (n) parts.push(below1000(n));
-  var words = parts.length ? parts.join(' ') : 'Zero';
-  var out = words + ' Rupees';
-  if (paise) out += ' and ' + below100(paise) + ' Paise';
-  return out + ' Only';
-}
-
 export function downloadCsv(filename, rows) {
   var text = rows.map(function (r) {
     return r.map(function (v) { return '"' + String(v == null ? '' : v).split('"').join('""') + '"'; }).join(',');
@@ -53,11 +21,6 @@ export var PRINT_CSS = 'body{font-family:Arial,sans-serif;font-size:12px;margin:
   'th{background:#eee}.r{text-align:right}.rc{position:relative;border:2px solid #000;padding:12px;margin:10px 0}' +
   '.hd{text-align:center;font-size:15px;margin-bottom:6px}.cp{font-size:11px;color:#555}.sg{margin-top:26px;display:flex;justify-content:space-between}' +
   '.cx{position:absolute;top:40%;left:25%;font-size:48px;color:rgba(200,0,0,.35);transform:rotate(-15deg);font-weight:bold}';
-
-export function typeLabel(r) {
-  if (r.receipt_type === 'takhmeen') return 'FMB Takhmeen ' + (r.year && r.year.label ? r.year.label : '');
-  return r.receipt_type === 'niyaz' ? 'Niyaz' : 'Voluntary contribution';
-}
 
 export function printReceipt(r) {
   var m = r.mumin || {};
