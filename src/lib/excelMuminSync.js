@@ -1,6 +1,7 @@
 import { sbGet, sbInsert, sbUpsert, sbUpdateWhere } from "./supabase.js";
 import { buildOrganisationSyncPlan, buildSectorCreationPlan, buildSubSectorCreationPlan, buildSectorInchargeUpdates, buildSubSectorInchargeUpdates, collectInchargeIds, collectSectorInchargeAssignments, collectSectorReferenceKeys, collectSubSectorInchargeAssignments, familyPayloads, prepareMuminSyncRows, spouseLinkPlan } from "./excelMuminSyncHelpers.ts";
 import { buildFamilySyncPlan } from "./excelMuminFamilySyncHelpers.ts";
+import { buildSpouseSyncPlan } from "./excelMuminSpouseSyncHelpers.ts";
 import { intOrNull, text } from "./excelMuminRow.ts";
 import { buildMuminPayload } from "./excelMuminPayload.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
@@ -133,16 +134,12 @@ export async function syncMuminExcel(rows, meta, progress) {
     var present = await sbGet("mumin_data", "its_id=in.(" + neededList.slice(sp, sp + 500).join(",") + ")&select=its_id");
     (present || []).forEach(function (m) { presentIts[Number(m.its_id)] = true; });
   }
-  var linked = {};
-  for (var sl = 0; sl < spouseIds.length; sl++) {
-    var personIts = spouseIds[sl], spouseIts = spouseLinks[personIts];
-    if (presentIts[personIts] && presentIts[spouseIts]) {
-      await sbUpdateWhere("mumin_data", "its_id=eq." + personIts, { spouse_its_id: spouseIts });
-      linked[personIts] = true;
-    }
+  var spouseSyncPlan = buildSpouseSyncPlan(spouseIds, spouseLinks, presentIts, sourceItsIds);
+  for (var sl = 0; sl < spouseSyncPlan.updates.length; sl++) {
+    var spouseUpdate = spouseSyncPlan.updates[sl];
+    await sbUpdateWhere("mumin_data", "its_id=eq." + spouseUpdate.personIts, { spouse_its_id: spouseUpdate.spouseIts });
   }
-  var toClear = source.map(function (r) { return intOrNull(r.ITS_ID); })
-    .filter(function (its) { return its !== null && !linked[its]; });
+  var toClear = spouseSyncPlan.toClear;
   for (var cl = 0; cl < toClear.length; cl += 500) {
     await sbUpdateWhere("mumin_data", "its_id=in.(" + toClear.slice(cl, cl + 500).join(",") + ")&spouse_its_id=not.is.null", { spouse_its_id: null });
   }
