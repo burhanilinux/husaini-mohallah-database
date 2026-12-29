@@ -1,5 +1,6 @@
 import { getMuminAge } from "./utils.js";
 import { printHtml } from "./printFrame.js";
+import { esc, makeBarcode } from "./printHelpers.ts";
 
 // ── Shared print stylesheet (used by every print popup) ───────────
 var PRINT_CSS = [
@@ -54,10 +55,6 @@ var PRINT_CSS = [
   ".idcard-barcode-id{font-size:8px;color:#9a8a5f;letter-spacing:2px;margin-top:6px}"
 ].join("");
 
-function esc(value) {
-  return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\'/g, "&#039;");
-}
-
 // ── Popup opener (Blob URL — avoids the document.write CSS-as-text bug) ──
 function openPrint(title, bodyHtml) {
   var fullHtml = "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>" + esc(title) +
@@ -107,22 +104,6 @@ export function printMumin(m, sabilFamily, sectorInfo) {
   }
   h += "<div class='print-footer'><span>Husaini Mohallah Database</span><span>Printed: " + new Date().toLocaleString() + "</span></div>";
   openPrint("Mumin - " + (m.name || ""), h);
-}
-
-// ── Deterministic pseudo-barcode (visual only, derived from ITS no.) ──
-function makeBarcode(value) {
-  var str = String(value || "0000000");
-  var bars = "";
-  for (var i = 0; i < str.length; i++) {
-    var code = str.charCodeAt(i);
-    var w1 = (code % 3) + 1;
-    var h1 = 18 + (code % 16);
-    bars += "<div style='width:" + w1 + "px;height:" + h1 + "px;background:#fff;margin-right:1px'></div>";
-    var w2 = ((code >> 2) % 2) + 1;
-    var h2 = 22 + ((code >> 1) % 12);
-    bars += "<div style='width:" + w2 + "px;height:" + h2 + "px;background:#fff;margin-right:1px'></div>";
-  }
-  return bars;
 }
 
 // ── ID Card ───────────────────────────────────────────────────────
