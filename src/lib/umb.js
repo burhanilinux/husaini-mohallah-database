@@ -5,7 +5,7 @@ import {
   SUPABASE_URL, SUPABASE_ANON, getToken, refreshSession,
   sbGet, sbInsert, sbUpdate, sbDelete, logActivity,
 } from "./supabase.js";
-import { safeName, fmtSize } from "./umbFileHelpers.js";
+import { safeName } from "./umbFileHelpers.js";
 export { fmtSize } from "./umbFileHelpers.js";
 
 export var UMB_BUCKET = "umb-documents";
@@ -48,8 +48,6 @@ async function storageFetch(path, options) {
   }
   return res;
 }
-
-
 
 function encodePath(path) {
   return path.split("/").map(encodeURIComponent).join("/");
@@ -178,5 +176,3 @@ export function missingTypes(person, index, requiredTypes) {
   var have = index[String(person.id)] || {};
   return requiredTypes.filter(function (t) { return !have[t.id]; });
 }
-
-
