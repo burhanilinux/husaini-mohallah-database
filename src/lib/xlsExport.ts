@@ -33,8 +33,8 @@ export function buildXlsXml(
       const type =
         value === "" ||
         value.trim() === "" ||
-        /^0\\d/.test(value) ||
-        !/^-?\\d+(\\.\\d+)?$/.test(value.trim())
+        /^0\d/.test(value) ||
+        !/^-?\d+(\.\d+)?$/.test(value.trim())
           ? "String"
           : "Number";
       value = xmlEsc(value);
