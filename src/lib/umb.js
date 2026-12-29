@@ -160,19 +160,5 @@ export async function downloadDocument(doc) {
   setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 5000);
 }
 
-// ── Completeness ─────────────────────────────────────────────────
-// docs: all umb_documents rows. Returns { byMumin: { id: { typeId: count } }, ... }
-export function indexDocuments(docs) {
-  var byMumin = {};
-  (docs || []).forEach(function (d) {
-    var k = String(d.mumin_id);
-    if (!byMumin[k]) byMumin[k] = {};
-    byMumin[k][d.document_type_id] = (byMumin[k][d.document_type_id] || 0) + 1;
-  });
-  return byMumin;
-}
-
-export function missingTypes(person, index, requiredTypes) {
-  var have = index[String(person.id)] || {};
-  return requiredTypes.filter(function (t) { return !have[t.id]; });
-}
+// Pure completeness helpers are re-exported for existing JavaScript consumers.
+export { indexDocuments, missingTypes } from "./umbDocumentIndex.js";
