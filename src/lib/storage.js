@@ -4,10 +4,10 @@
 // URL. Requests made in the same tick are batched into ONE call, so a list with hundreds
 // of avatars costs a single round-trip.
 import { SUPABASE_URL, SUPABASE_ANON, getToken } from "./supabase.js";
+import { photoPath } from "./photoPath.js";
+export { photoPath } from "./photoPath.js";
 
 var BUCKET = "uploads";
-var PUBLIC_MARK = "/storage/v1/object/public/" + BUCKET + "/";
-var SIGN_MARK = "/storage/v1/object/sign/" + BUCKET + "/";
 var TTL_SECONDS = 900;
 var STORAGE_CACHE_KEY = "hm_photo_url_cache";
 var cache = new Map();   // path -> { url, exp }
@@ -15,25 +15,6 @@ try { var saved = JSON.parse(localStorage.getItem(STORAGE_CACHE_KEY) || "{}"); O
 function persistCache() { try { var saved = {}; cache.forEach(function (v, p) { if (v.exp > Date.now()) saved[p] = v; }); localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(saved)); } catch (_e) {} }
 var queue = new Map();   // path -> [resolve, ...]
 var timer = null;
-
-export function photoPath(value) {
-  if (!value) return null;
-  var s = String(value);
-  // Re-sign both legacy public URLs and previously signed URLs. A signed URL
-  // may have expired while the record remains in the database.
-  var i = s.indexOf(PUBLIC_MARK);
-  var markerLength = PUBLIC_MARK.length;
-  if (i < 0) {
-    i = s.indexOf(SIGN_MARK);
-    markerLength = SIGN_MARK.length;
-  }
-  if (i >= 0) {
-    var rest = s.slice(i + markerLength).split("?")[0];
-    try { return decodeURIComponent(rest); } catch { return rest; }
-  }
-  if (/^https?:/i.test(s)) return null; // external URL: leave untouched
-  return s.replace(/^\/+/, "");
-}
 
 async function flush() {
   timer = null;
