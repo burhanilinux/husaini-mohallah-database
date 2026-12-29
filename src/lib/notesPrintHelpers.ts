@@ -1,4 +1,4 @@
-import { noteLines, splitStamp, type PrintableNote } from "./noteText.ts";
+import { noteLines, splitStamp, type PrintableNote } from "./noteText.js";
 
 // Only flagged notes, and only when the user opted in at print time.
 export function printableNotes(
