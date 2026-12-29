@@ -12,6 +12,7 @@ import {
   sbDelete,
   logActivity,
 } from "./supabase.js";
+import { encodeStoragePath } from "./umoorStoragePath.js";
 
 export var ACCEPT_ATTR = ".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx";
 var BUCKET = "umoor-files";
@@ -26,9 +27,6 @@ function safeName(name) {
   return (cleaned || "file").slice(-100);
 }
 
-function encodePath(path) {
-  return path.split("/").map(encodeURIComponent).join("/");
-}
 
 async function storageFetch(path, options) {
   async function send(token) {
@@ -77,7 +75,7 @@ export async function uploadUmoorFile(options) {
     Math.random().toString(36).slice(2, 8) + "-" + fileName;
 
   var upload = await storageFetch(
-    "object/" + BUCKET + "/" + encodePath(storagePath),
+    "object/" + BUCKET + "/" + encodeStoragePath(storagePath),
     {
       method: "POST",
       headers: {
@@ -111,7 +109,7 @@ export async function uploadUmoorFile(options) {
   } catch (error) {
     // Avoid leaving an orphaned object if metadata insertion fails.
     try {
-      await storageFetch("object/" + BUCKET + "/" + encodePath(storagePath), { method: "DELETE" });
+      await storageFetch("object/" + BUCKET + "/" + encodeStoragePath(storagePath), { method: "DELETE" });
     } catch (_cleanupError) {}
     throw error;
   }
@@ -121,7 +119,7 @@ export async function getUmoorFileUrl(file, expiresIn) {
   if (!file || !file.storage_path) throw new Error("File storage path is missing.");
 
   var response = await storageFetch(
-    "object/sign/" + BUCKET + "/" + encodePath(file.storage_path),
+    "object/sign/" + BUCKET + "/" + encodeStoragePath(file.storage_path),
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -160,7 +158,7 @@ export async function deleteUmoorFile(file, umoorName, userEmail) {
 
   // Delete the private object first. Keep the metadata row if storage deletion fails.
   var response = await storageFetch(
-    "object/" + BUCKET + "/" + encodePath(file.storage_path),
+    "object/" + BUCKET + "/" + encodeStoragePath(file.storage_path),
     { method: "DELETE" }
   );
   if (!response.ok && response.status !== 404) {
