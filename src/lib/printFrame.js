@@ -1,3 +1,4 @@
+import { parsePrintDocument } from "./printDocumentHelpers.js";
 import "../printFrame.css";
 
 // In-app print preview. The document is rendered inside a shadow root in the app
@@ -16,19 +17,6 @@ function isDesktopPointer() {
 
 // Split a full HTML document string into: @page rules (must live at document level),
 // stylesheet text rewritten for a shadow root (html/body -> :host), and body markup.
-function parseDoc(html) {
-  var doc = new DOMParser().parseFromString(String(html), "text/html");
-  var css = "";
-  Array.prototype.slice.call(doc.querySelectorAll("style")).forEach(function (s) {
-    css += s.textContent + "\n";
-    s.parentNode.removeChild(s);
-  });
-  Array.prototype.slice.call(doc.querySelectorAll("script")).forEach(function (s) { s.parentNode.removeChild(s); });
-  var pages = [];
-  var rest = css.replace(/@page\s*[^{]*\{[^}]*\}/g, function (m) { pages.push(m); return ""; });
-  rest = rest.replace(/(^|[{},\s])(html|body)(?=[\s,{])/g, "$1:host");
-  return { pages: pages.join("\n"), css: rest, body: doc.body ? doc.body.innerHTML : "" };
-}
 
 export function closePrintFrame() {
   if (overlayEl && overlayEl.parentNode) overlayEl.parentNode.removeChild(overlayEl);
@@ -88,7 +76,7 @@ function printNow() {
 export function printHtml(title, html, options) {
   closePrintFrame();
   var opts = options || {};
-  var parsed = parseDoc(html);
+  var parsed = parsePrintDocument(html);
 
   var overlay = document.createElement("div");
   overlay.className = "pf-overlay";
