@@ -1,15 +1,50 @@
-import { parseAge } from "./reportAgeParser.ts";
-import { parseExtraCols } from "./reportExtraColumns.ts";
+import { parseAge } from "./reportAgeParser.js";
+import { parseExtraCols } from "./reportExtraColumns.js";
 
 // Free, offline "describe your report" parser. No AI, no API key, nothing is sent anywhere.
 // parseReportRequest(text, fieldOptions, sectors) -> { recognized, spec, understood[], notes[] }
 // The spec uses the same field names as the Report Builder (search, startAge, ... columns,
 // extraCols, layout) and should still be passed through sanitizeSpec() before use.
 
-function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+interface ReportFieldOption {
+  key: string;
+  label?: string;
+}
+
+interface SectorMatch {
+  name: string;
+  len: number;
+  start: number;
+  end: number;
+}
+
+interface RuleReportSpec {
+  search: string;
+  startAge: number | "";
+  endAge: number | "";
+  sector: string;
+  gender: string;
+  status: string;
+  hofOnly: boolean;
+  hasPhone: boolean;
+  template: string;
+  columns: string[];
+  extraCols: string[];
+  layout: string;
+  explanation: string;
+}
+
+interface RuleReportRequestResult {
+  recognized: boolean;
+  spec: RuleReportSpec;
+  understood: string[];
+  notes: string[];
+}
+
+function escRe(s: string): string { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
 // Phrase -> field key. Checked on the lower-cased sentence.
-var SYNONYMS = [
+const SYNONYMS: Array<[string, RegExp]> = [
   ["photo", /\b(photos?|pictures?|pics?|images?)\b/],
   ["mobile", /\b(phones?|mobiles?|contacts?|cell)\b/],
   ["whatsappNo", /\bwhats\s?app\b/],
@@ -48,8 +83,8 @@ var SYNONYMS = [
   ["idara", /\bidara\b/],
 ];
 
-function findSector(t, sectors) {
-  var best = null;
+function findSector(t: string, sectors: string[]): SectorMatch | null {
+  var best: SectorMatch | null = null;
   (sectors || []).forEach(function (s) {
     var name = String(s).toLowerCase().trim();
     if (!name) return;
@@ -65,7 +100,7 @@ function findSector(t, sectors) {
   return best;
 }
 
-export function parseReportRequest(text, fieldOptions, sectors) {
+export function parseReportRequest(text: string, fieldOptions: ReportFieldOption[], sectors: string[]): RuleReportRequestResult {
   var original = String(text || "");
   var t = original.toLowerCase().replace(/_/g, " ");
   var understood = [], notes = [];
@@ -74,7 +109,7 @@ export function parseReportRequest(text, fieldOptions, sectors) {
   // ITS numbers (8 digits) and name search
   var search = "";
   var its = t.match(/\b\d{8}\b/g);
-  if (its && its.length) { search = its.filter(function (v, i) { return its.indexOf(v) === i; }).join(", "); understood.push("ITS: " + search); }
+  if (its && its.length) { search = its.filter(function (v, i, all) { return all.indexOf(v) === i; }).join(", "); understood.push("ITS: " + search); }
   else {
     var nm = original.match(/\b(?:named|called|name\s+(?:contains|is|like))\s+"?([A-Za-z][A-Za-z' ]{1,40}?)"?(?=\s+(?:with|in|of|who|aged|having|and|from|sector)\b|[,.;]|$)/i);
     if (nm) { search = nm[1].trim(); understood.push('Name contains "' + search + '"'); }
@@ -119,7 +154,7 @@ export function parseReportRequest(text, fieldOptions, sectors) {
     columns = fields.map(function (f) { return f.key; });
     understood.push("All fields");
   } else {
-    var found = [];
+    var found: Array<{ key: string; idx: number }> = [];
     SYNONYMS.forEach(function (pair) {
       var idx = tCols.search(pair[1]);
       if (idx >= 0) found.push({ key: pair[0], idx: idx });

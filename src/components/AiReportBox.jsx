@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { sanitizeSpec } from "../lib/aiReportSpec.ts";
-import { parseReportRequest } from "../lib/ruleReportParser.js";
+import { parseReportRequest } from "../lib/ruleReportParser.ts";
 
 var EXAMPLES = [
   "HOFs of Sector A with photo, ITS, phone and a signature column, landscape",
