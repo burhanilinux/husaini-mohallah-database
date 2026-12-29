@@ -51,31 +51,9 @@ export function useRecordNotes(kind, id, enabled) {
   return { notes: notes, loading: loading, error: error, reload: reload, add: add, update: update, remove: remove };
 }
 
-// Only flagged notes, and only when the user opted in at print time.
-export function printableNotes(notes, include) {
-  return include ? (notes || []).filter(function (n) { return n.is_printable; }) : [];
-}
-
-function esc(v) {
-  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-// Appended to each print document's <style>. Sizes are em-based so it scales
-// with the A4 / A5 / Full Profile / Family base font.
-export var REMARKS_CSS =
-  ".remarks{border:1px solid #e1e1e1;border-radius:4px;padding:6px 8px;margin-top:4px}" +
-  ".remark{font-size:1em;line-height:1.35;word-break:break-word;margin-bottom:5px;break-inside:avoid}" +
-  ".remark:last-child{margin-bottom:0}" +
-  ".remark small{display:block;color:#888;font-size:.75em;margin-bottom:1px}" +
-  ".remark-stamp{font-size:.8em;color:#777;margin-left:3px}" +
-  ".remark ul{margin:0;padding-left:1.2em;list-style:disc}.remark li{margin:0 0 1px}";
-
-// Returns "" when there is nothing to print, so callers can always append it.
-export function remarksSectionHtml(notes) {
-  if (!notes || !notes.length) return "";
-  var items = notes.map(function (n) {
-    var d = n.created_at ? new Date(n.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "";
-    return "<div class='remark'><small>" + esc(d) + "</small><ul>" + noteLines(n.note).map(function (l) { var p = splitStamp(l); return "<li>" + esc(p.text) + (p.stamp ? " <span class='remark-stamp'>· " + esc(p.stamp) + "</span>" : "") + "</li>"; }).join("") + "</ul></div>";
-  }).join("");
-  return "<div class='section'><div class='section-title'>Remarks</div><div class='remarks'>" + items + "</div></div>";
-}
+// Pure print helpers live in TypeScript; the React/Supabase hook stays here.
+export {
+  printableNotes,
+  REMARKS_CSS,
+  remarksSectionHtml,
+} from "./notesPrintHelpers.ts";
