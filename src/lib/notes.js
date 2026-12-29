@@ -4,7 +4,6 @@
 // only through printableNotes() (flagged + user ticked the print checkbox).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sbGet, sbInsert, sbUpdate, sbDelete } from "./supabase.js";
-import { noteLines, splitStamp } from "./noteText.ts";
 
 export { nowStamp, splitStamp, stampNote, noteLines } from "./noteText.ts";
 
