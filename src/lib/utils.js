@@ -1,4 +1,5 @@
 import { UMOOR_PREFIX } from "./constants.js";
+import { buildXlsXml } from "./xlsExport.js";
 
 // ── Umoor helpers ─────────────────────────────────────────────────
 export function getUmoorPrefix(umoorType) {
@@ -38,28 +39,7 @@ export function downloadBlob(content, filename, mime) {
   window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
 }
 
-function xmlEsc(v) {
-  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
 export function toXLS(rows, cols, sheetName) {
-  var xml = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>';
-  xml += '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ';
-  xml += 'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">';
-  xml += '<Worksheet ss:Name="' + xmlEsc((sheetName || "Sheet1").slice(0, 31)) + '"><Table>';
-  xml += "<Row>";
-  cols.forEach(function (c) { xml += "<Cell><Data ss:Type=\"String\">" + xmlEsc(c) + "</Data></Cell>"; });
-  xml += "</Row>";
-  rows.forEach(function (r) {
-    xml += "<Row>";
-    cols.forEach(function (c) {
-      var v = r[c] == null ? "" : String(r[c]);
-      var t = (v === "" || v.trim() === "" || /^0\d/.test(v) || !/^-?\d+(\.\d+)?$/.test(v.trim())) ? "String" : "Number";
-      v = xmlEsc(v);
-      xml += "<Cell><Data ss:Type=\"" + t + "\">" + v + "</Data></Cell>";
-    });
-    xml += "</Row>";
-  });
-  xml += "</Table></Worksheet></Workbook>";
+  var xml = buildXlsXml(rows, cols, sheetName);
   downloadBlob(xml, (sheetName || "export") + ".xls", "application/vnd.ms-excel");
 }
