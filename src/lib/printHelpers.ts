@@ -7,7 +7,7 @@ export function esc(value: unknown): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
-    .replace(/\\'/g, "&#039;");
+    .replace(/\'/g, "&#039;");
 }
 
 // Deterministic pseudo-barcode used for visual display on the ID card only.
