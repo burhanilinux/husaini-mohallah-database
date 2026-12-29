@@ -22,5 +22,5 @@ export function photoPath(value: unknown): string | null {
   }
 
   if (/^https?:/i.test(input)) return null;
-  return input.replace(/^\\/+/, "");
+  return input.replace(/^\/+/, "");
 }
