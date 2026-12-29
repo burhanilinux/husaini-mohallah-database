@@ -1,5 +1,5 @@
-import { parseAge } from "./reportAgeParser.ts";
-import { parseExtraCols } from "./reportExtraColumns.ts";
+import { parseAge } from "./reportAgeParser.js";
+import { parseExtraCols } from "./reportExtraColumns.js";
 
 // Free, offline "describe your report" parser. No AI, no API key, nothing is sent anywhere.
 // parseReportRequest(text, fieldOptions, sectors) -> { recognized, spec, understood[], notes[] }
@@ -84,7 +84,7 @@ const SYNONYMS: Array<[string, RegExp]> = [
 ];
 
 function findSector(t: string, sectors: string[]): SectorMatch | null {
-  var best = null;
+  var best: SectorMatch | null = null;
   (sectors || []).forEach(function (s) {
     var name = String(s).toLowerCase().trim();
     if (!name) return;
@@ -109,7 +109,7 @@ export function parseReportRequest(text: string, fieldOptions: ReportFieldOption
   // ITS numbers (8 digits) and name search
   var search = "";
   var its = t.match(/\b\d{8}\b/g);
-  if (its && its.length) { search = its.filter(function (v, i) { return its.indexOf(v) === i; }).join(", "); understood.push("ITS: " + search); }
+  if (its && its.length) { search = its.filter(function (v, i, all) { return all.indexOf(v) === i; }).join(", "); understood.push("ITS: " + search); }
   else {
     var nm = original.match(/\b(?:named|called|name\s+(?:contains|is|like))\s+"?([A-Za-z][A-Za-z' ]{1,40}?)"?(?=\s+(?:with|in|of|who|aged|having|and|from|sector)\b|[,.;]|$)/i);
     if (nm) { search = nm[1].trim(); understood.push('Name contains "' + search + '"'); }
@@ -154,7 +154,7 @@ export function parseReportRequest(text: string, fieldOptions: ReportFieldOption
     columns = fields.map(function (f) { return f.key; });
     understood.push("All fields");
   } else {
-    var found = [];
+    var found: Array<{ key: string; idx: number }> = [];
     SYNONYMS.forEach(function (pair) {
       var idx = tCols.search(pair[1]);
       if (idx >= 0) found.push({ key: pair[0], idx: idx });
