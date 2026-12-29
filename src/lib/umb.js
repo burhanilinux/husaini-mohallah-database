@@ -5,6 +5,8 @@ import {
   SUPABASE_URL, SUPABASE_ANON, getToken, refreshSession,
   sbGet, sbInsert, sbUpdate, sbDelete, logActivity,
 } from "./supabase.js";
+import { safeName, fmtSize } from "./umbFileHelpers.js";
+export { fmtSize } from "./umbFileHelpers.js";
 
 export var UMB_BUCKET = "umb-documents";
 export var MAX_PDF_BYTES = 5 * 1024 * 1024;
@@ -47,10 +49,7 @@ async function storageFetch(path, options) {
   return res;
 }
 
-function safeName(name) {
-  var s = String(name || "file").normalize("NFKD").replace(/[^\w.\-]+/g, "_").replace(/^_+|_+$/g, "");
-  return (s || "file").slice(-80);
-}
+
 
 function encodePath(path) {
   return path.split("/").map(encodeURIComponent).join("/");
@@ -180,9 +179,4 @@ export function missingTypes(person, index, requiredTypes) {
   return requiredTypes.filter(function (t) { return !have[t.id]; });
 }
 
-export function fmtSize(bytes) {
-  var b = Number(bytes) || 0;
-  if (b < 1024) return b + " B";
-  if (b < 1048576) return (b / 1024).toFixed(0) + " KB";
-  return (b / 1048576).toFixed(1) + " MB";
-}
+
