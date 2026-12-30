@@ -1,14 +1,12 @@
-export interface MuminA4WarningRecord {
-  its_number?: unknown;
-  phone?: unknown;
-  dob?: unknown;
-  age?: unknown;
-  area_sector?: unknown;
-}
+import type {
+  MuminA4FamilyWarningRecord,
+  MuminA4WarningRecord,
+} from "../types/mumin";
 
-export interface MuminA4FamilyWarningRecord {
-  hof_its_id?: unknown;
-}
+export type {
+  MuminA4FamilyWarningRecord,
+  MuminA4WarningRecord,
+} from "../types/mumin";
 
 /** Return the existing data-quality warnings shown on the Mumin A4 profile. */
 export function getMuminA4DataQualityWarnings(
