@@ -1,4 +1,3 @@
-import { buildXlsXml } from "./xlsExport.js";
 import { fmtBytes } from "./fileSizeHelpers.js";
 import { downloadBlob } from "./downloadBlob.js";
 
@@ -16,8 +15,5 @@ export { toCSV, parseCSV } from "./csvHelpers.ts";
 // Browser file conversion is implemented in TypeScript.
 export { fileToBase64 } from "./fileToBase64.ts";
 
-// ── Export helpers ────────────────────────────────────────────────
-export function toXLS(rows, cols, sheetName) {
-  var xml = buildXlsXml(rows, cols, sheetName);
-  downloadBlob(xml, (sheetName || "export") + ".xls", "application/vnd.ms-excel");
-}
+// Legacy XLS generation and download are implemented in TypeScript.
+export { toXLS } from "./toXls.js";
