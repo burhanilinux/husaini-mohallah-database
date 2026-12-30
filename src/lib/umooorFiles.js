@@ -7,6 +7,7 @@ import {
   sbGet, sbInsert, sbDelete, logActivity,
 } from "./supabase.js";
 import { prepareFile, MAX_PDF_BYTES } from "./umb.js";
+import { safeLegacyUmoorFileName } from "./legacyUmoorFileName.js";
 
 export var UMOOR_BUCKET = "umoor-files";
 
@@ -21,10 +22,6 @@ var OFFICE_TYPES = {
 
 export var ACCEPT_ATTR = "image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx";
 
-function safeName(name) {
-  var s = String(name || "file").normalize("NFKD").replace(/[^\w.\-]+/g, "_").replace(/^_+|_+$/g, "");
-  return (s || "file").slice(-80);
-}
 function encodePath(path) { return path.split("/").map(encodeURIComponent).join("/"); }
 
 // Authenticated storage helper (retries once after a token refresh).
@@ -46,7 +43,7 @@ async function prepare(file) {
   var ext = String(file.name || "").split(".").pop().toLowerCase();
   if (OFFICE_TYPES[ext]) {
     if (file.size > MAX_PDF_BYTES) throw new Error("File is " + (file.size / 1048576).toFixed(1) + " MB. Keep Word, Excel and PowerPoint files under 5 MB.");
-    return { blob: file, name: safeName(file.name), type: OFFICE_TYPES[ext] };
+    return { blob: file, name: safeLegacyUmoorFileName(file.name), type: OFFICE_TYPES[ext] };
   }
   try {
     return await prepareFile(file);
