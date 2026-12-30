@@ -1,7 +1,6 @@
 import { analyzeMuminExcel } from "./excelMuminPreview.js";
 import type {
   ExcelMuminRow,
-  MuminExcelAnalysis,
   MuminExcelExistingRecord,
 } from "./excelMuminPreview";
 import { syncMuminExcel } from "./excelMuminSync.js";
