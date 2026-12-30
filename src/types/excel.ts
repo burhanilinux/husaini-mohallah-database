@@ -29,3 +29,10 @@ export interface ExcelInchargeAssignment {
   its: number | null;
   name: string;
 }
+
+/** Spouse relationship lookup and required identity IDs derived from Excel rows. */
+export interface ExcelSpouseLinkPlan {
+  spouseLinks: Record<string, number>;
+  spouseIds: number[];
+  neededIds: string[];
+}
