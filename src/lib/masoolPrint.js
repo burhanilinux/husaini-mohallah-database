@@ -1,37 +1,9 @@
 import { getPhotoUrl } from "./storage.js";
 import { printHtml } from "./printFrame.js";
 import { formatPrintDate } from "./printDate.js";
+import { MASOOL_PRINT_CSS as CSS } from "./masoolPrintStyles.ts";
 import { esc, leadHtml, hofTable } from "./masoolPrintHelpers.ts";
 import { collectMasoolPrintPhotoUrls } from "./masoolPrintPhotoHelpers.ts";
-
-var CSS = [
-  "@page{size:A4;margin:12mm}",
-  "*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
-  "html,body{margin:0;padding:0;background:#fff;color:#161616;font-family:Arial,Helvetica,sans-serif;font-size:10pt}",
-  ".sector{page-break-after:always;margin-bottom:20px}.sector:last-of-type{page-break-after:auto}",
-  ".head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #b08a2e;padding-bottom:8px;margin-bottom:10px}",
-  ".brand{font-size:17pt;font-weight:700}.sub{font-size:8pt;color:#777;letter-spacing:1.2px;text-transform:uppercase;margin-top:2px}",
-  ".date{text-align:right;font-size:8pt;color:#666;line-height:1.5}",
-  ".sec-name{font-size:16pt;font-weight:700;margin:4px 0 2px}.sec-meta{font-size:9pt;color:#555;margin-bottom:10px}",
-  ".lead{display:flex;gap:12px;border:1px solid #e7dcc0;background:#faf7ef;border-radius:5px;padding:7px 10px;margin:8px 0 6px;font-size:9pt;align-items:center;break-inside:avoid}",
-  ".lead .ph{margin:0;flex:0 0 auto}",
-  ".lead .info{display:flex;flex-direction:column;gap:2px;min-width:0}",
-  ".lead .role{font-size:7.5pt;text-transform:uppercase;letter-spacing:1.2px;color:#8a681d;font-weight:700}",
-  ".lead .nm{font-weight:700;font-size:10.5pt}",
-  ".lead .meta{font-size:9pt;color:#444}",
-  ".lead .tag{margin-left:auto;color:#555;text-align:right}",
-  ".blk-title{font-size:8pt;text-transform:uppercase;letter-spacing:1.5px;color:#8a681d;font-weight:700;border-bottom:1px solid #eadfbe;padding-bottom:3px;margin:12px 0 4px}",
-  "table{width:100%;border-collapse:collapse}",
-  "thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}",
-  "th{background:#eee;font-size:7.5pt;text-transform:uppercase;letter-spacing:.8px;color:#555;text-align:left;padding:4px 6px;border:1px solid #bbb}",
-  "td{padding:3px 6px;border:1px solid #ccc;font-size:9pt;vertical-align:middle}",
-  "td.n{width:8mm;text-align:right;color:#777}td.p{width:16mm;text-align:center}",
-  ".ph{width:11mm;height:13mm;object-fit:cover;border:1px solid #ccc;border-radius:3px;display:block;margin:0 auto}",
-  ".ph.e{display:flex;align-items:center;justify-content:center;background:#f4f0e7;color:#9b7625;font-weight:700;font-size:11pt}",
-  ".empty{font-size:9pt;color:#888;padding:6px 2px}",
-  ".footer{margin-top:10px;padding-top:5px;border-top:1px solid #ddd;display:flex;justify-content:space-between;font-size:7pt;color:#888}",
-  "@media screen{body{background:#eee;padding:18px}.sector{background:#fff;padding:12mm;margin:0 auto 16px;max-width:210mm;box-shadow:0 2px 12px rgba(0,0,0,.12)}}"
-].join("");
 
 // sectors: [{ name, hideMasool?, masoolName, masoolIts, masoolPhone, masoolPhoto,
 //             hofs:[{name,its,phone,photo_url}], unassignedHofs:[...],
