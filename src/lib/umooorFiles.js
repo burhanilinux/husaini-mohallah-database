@@ -8,6 +8,7 @@ import {
 } from "./supabase.js";
 import { prepareFile, MAX_PDF_BYTES } from "./umb.js";
 import { safeLegacyUmoorFileName } from "./legacyUmoorFileName.js";
+import { encodeStoragePath } from "./umoorStoragePath.js";
 
 export var UMOOR_BUCKET = "umoor-files";
 
@@ -22,7 +23,6 @@ var OFFICE_TYPES = {
 
 export var ACCEPT_ATTR = "image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx";
 
-function encodePath(path) { return path.split("/").map(encodeURIComponent).join("/"); }
 
 // Authenticated storage helper (retries once after a token refresh).
 async function storageFetch(path, options) {
@@ -64,7 +64,7 @@ export async function uploadUmoorFile(opts) {
   var prepared = await prepare(file);
   var path = "umoor-" + umoorId + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-" + prepared.name;
 
-  var up = await storageFetch("object/" + UMOOR_BUCKET + "/" + encodePath(path), {
+  var up = await storageFetch("object/" + UMOOR_BUCKET + "/" + encodeStoragePath(path), {
     method: "POST",
     headers: { "Content-Type": prepared.type, "Cache-Control": "max-age=31536000" },
     body: prepared.blob,
@@ -84,7 +84,7 @@ export async function uploadUmoorFile(opts) {
     await logActivity("create", "umoor_file", (opts.umoorName || "Umoor") + " — " + (opts.title || prepared.name), opts.userEmail);
     return row;
   } catch (e) {
-    try { await storageFetch("object/" + UMOOR_BUCKET + "/" + encodePath(path), { method: "DELETE" }); } catch (_e2) {}
+    try { await storageFetch("object/" + UMOOR_BUCKET + "/" + encodeStoragePath(path), { method: "DELETE" }); } catch (_e2) {}
     throw e;
   }
 }
@@ -92,12 +92,12 @@ export async function uploadUmoorFile(opts) {
 // Row first (so nothing visible points at a missing file), then the file.
 export async function deleteUmoorFile(f, umoorName, userEmail) {
   await sbDelete("umoor_documents", f.id);
-  try { await storageFetch("object/" + UMOOR_BUCKET + "/" + encodePath(f.storage_path), { method: "DELETE" }); } catch (_e) {}
+  try { await storageFetch("object/" + UMOOR_BUCKET + "/" + encodeStoragePath(f.storage_path), { method: "DELETE" }); } catch (_e) {}
   await logActivity("delete", "umoor_file", (umoorName || "Umoor") + " — " + (f.title || f.file_name), userEmail);
 }
 
 export async function getUmoorFileUrl(f, expiresIn) {
-  var res = await storageFetch("object/sign/" + UMOOR_BUCKET + "/" + encodePath(f.storage_path), {
+  var res = await storageFetch("object/sign/" + UMOOR_BUCKET + "/" + encodeStoragePath(f.storage_path), {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ expiresIn: expiresIn || 3600 }),
   });
