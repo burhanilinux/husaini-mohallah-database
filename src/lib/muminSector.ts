@@ -1,38 +1,17 @@
 import type { SectorId, SubSectorId } from "../types/mumin";
+import type {
+  MuminSectorAssignment,
+  SectorInfo,
+  SectorLookupMember,
+  SectorRecord,
+  SubSectorRecord,
+} from "../types/organization";
 import { findMuminByIts } from "./muminIdentity";
 
-export interface SectorLookupRecord {
-  id: SectorId;
-  name?: string | null;
-  masool_its?: string | number | null;
-  masool_name?: string | null;
-}
-
-export interface SubSectorLookupRecord {
-  id: SubSectorId;
-  sector_id?: SectorId | null;
-  name?: string | null;
-  musaid_its?: string | number | null;
-  musaid_name?: string | null;
-}
-
-export interface MuminSectorAssignment {
-  area_sector?: string | null;
-  sub_sector_id?: SubSectorId | null;
-}
-
-export interface SectorLookupMember extends MuminSectorAssignment {
-  its_number?: string | number | null;
-  its_id?: string | number | null;
-  name?: string | null;
-}
-
-export interface SectorInfo {
-  sectorName: string;
-  masoolName: string;
-  subSectorName: string;
-  musaidName: string;
-}
+// Preserve the existing lookup type names for current consumers.
+export type { MuminSectorAssignment, SectorInfo, SectorLookupMember } from "../types/organization";
+export type SectorLookupRecord = SectorRecord;
+export type SubSectorLookupRecord = SubSectorRecord;
 
 /**
  * Resolve a Mumin's sector and sub-sector labels and their assigned
