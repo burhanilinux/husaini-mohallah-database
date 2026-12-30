@@ -1,14 +1,9 @@
 import { cleanRow, intOrNull, text } from "./excelMuminRow";
 import type { ExcelFamilyPayload } from "../types/family";
-import type { ExcelMuminSyncRow } from "../types/excel";
+import type { ExcelMuminSyncRow, ExcelSectorReferenceKeys } from "../types/excel";
 
 export type { ExcelFamilyPayload } from "../types/family";
-export type { ExcelMuminSyncRow } from "../types/excel";
-
-export interface ExcelSectorReferenceKeys {
-  sectorNames: Record<string, true>;
-  subKeySet: Record<string, true>;
-}
+export type { ExcelMuminSyncRow, ExcelSectorReferenceKeys } from "../types/excel";
 
 export function collectSectorReferenceKeys(
   rows: readonly ExcelMuminSyncRow[],
