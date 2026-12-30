@@ -1,13 +1,10 @@
-import { UMOOR_PREFIX } from "./constants.js";
 import { buildXlsXml } from "./xlsExport.js";
 import { fmtBytes } from "./fileSizeHelpers.js";
 
 export { fmtBytes };
 
-// ── Umoor helpers ─────────────────────────────────────────────────
-export function getUmoorPrefix(umoorType) {
-  return UMOOR_PREFIX[umoorType] || "GEN";
-}
+// Legacy Umoor prefix lookup is implemented in TypeScript.
+export { getUmoorPrefix } from "./umoorPrefix.ts";
 
 // Mumin age and family-ordering helpers are implemented in TypeScript.
 export { calcAge, getMuminAge, compareMuminByAge, sortFamilyMembers } from "./muminAge";
