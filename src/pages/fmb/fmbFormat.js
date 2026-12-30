@@ -1,8 +1,8 @@
 import { esc, openPrint } from './fmbApi';
-import { amountWords, modeLabel, money, typeLabel } from './fmbFormatHelpers.ts';
+import { amountWords, modeLabel, money, typeLabel, FMB_PRINT_CSS } from './fmbFormatHelpers.ts';
 import { buildFmbCsvText } from './fmbCsvText.js';
 
-export { amountWords, modeLabel, money, typeLabel, MODE_LIST } from './fmbFormatHelpers.ts';
+export { amountWords, modeLabel, money, typeLabel, MODE_LIST, FMB_PRINT_CSS as PRINT_CSS } from './fmbFormatHelpers.ts';
 
 var ORG = 'Faizul Mawaid Burhaniyah';
 var SUB = 'Husaini Mohallah';
@@ -14,12 +14,6 @@ export function downloadCsv(filename, rows) {
   a.download = filename;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
-
-export var PRINT_CSS = 'body{font-family:Arial,sans-serif;font-size:12px;margin:16px;color:#000}' +
-  'table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #444;padding:4px 6px;text-align:left}' +
-  'th{background:#eee}.r{text-align:right}.rc{position:relative;border:2px solid #000;padding:12px;margin:10px 0}' +
-  '.hd{text-align:center;font-size:15px;margin-bottom:6px}.cp{font-size:11px;color:#555}.sg{margin-top:26px;display:flex;justify-content:space-between}' +
-  '.cx{position:absolute;top:40%;left:25%;font-size:48px;color:rgba(200,0,0,.35);transform:rotate(-15deg);font-weight:bold}';
 
 export function printReceipt(r) {
   var m = r.mumin || {};
