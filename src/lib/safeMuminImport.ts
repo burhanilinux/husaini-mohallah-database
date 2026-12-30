@@ -6,7 +6,7 @@ import type {
 } from "./excelMuminPreview";
 import { syncMuminExcel } from "./excelMuminSync.js";
 import { sbGet } from "./supabase.js";
-import { buildMuminImportBlockingMessage } from "./excelMuminImportGuard.ts";
+import { buildMuminImportBlockingMessage } from "./excelMuminImportGuard";
 
 export interface SafeMuminImportProgress {
   stage: string;
