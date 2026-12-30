@@ -1,6 +1,7 @@
 import { getMuminAge } from "./utils.js";
 import { printHtml } from "./printFrame.js";
 import { esc, makeBarcode } from "./printHelpers.ts";
+import { formatPrintDate } from "./printDate.js";
 
 // ── Shared print stylesheet (used by every print popup) ───────────
 var PRINT_CSS = [
@@ -65,7 +66,7 @@ function openPrint(title, bodyHtml) {
 // ── Individual Mumin record ────────────────────────────────────────
 export function printMumin(m, sabilFamily, sectorInfo) {
   var sc = (m.status || "active").toLowerCase();
-  var today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+  var today = formatPrintDate(new Date());
   var h = "";
   h += "<div class='print-header'>";
   h += "<div><div class='print-logo'>Husaini Mohallah</div><div class='print-logo-sub'>Husaini Mohallah &bull; Database</div></div>";
@@ -150,7 +151,7 @@ export function printIdCard(m, sabilFamily, sectorInfo) {
 // ── Umoor File record ─────────────────────────────────────────────
 export function printFile(f, atts) {
   var sc = (f.status || "active").toLowerCase();
-  var today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+  var today = formatPrintDate(new Date());
   var h = "";
   h += "<div class='print-header'>";
   h += "<div><div class='print-logo'>Husaini Mohallah</div><div class='print-logo-sub'>Husaini Mohallah &bull; Database</div></div>";
@@ -189,7 +190,7 @@ export function printFile(f, atts) {
 // ── Sector details (Masool / Musaid) ──────────────────────────────
 // sectors: [{ name, masoolName, masoolPhone, memberCount, subs: [{ name, musaidName, musaidPhone, memberCount }] }]
 export function printSectorDetails(sectors, title) {
-  var today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+  var today = formatPrintDate(new Date());
   var extra = "<style>table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #ddd;padding:7px 10px;text-align:left;font-size:12px}th{background:#faf7ef;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#777}.sector-block{page-break-after:always;margin-bottom:30px}.sector-block:last-of-type{page-break-after:auto}</style>";
   var h = extra;
   sectors.forEach(function (s) {
