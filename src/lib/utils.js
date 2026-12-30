@@ -1,5 +1,8 @@
 import { UMOOR_PREFIX } from "./constants.js";
 import { buildXlsXml } from "./xlsExport.js";
+import { fmtBytes } from "./fileSizeHelpers.js";
+
+export { fmtBytes };
 
 // ── Umoor helpers ─────────────────────────────────────────────────
 export function getUmoorPrefix(umoorType) {
@@ -20,12 +23,6 @@ export function fileToBase64(file) {
     r.onerror = rej;
     r.readAsDataURL(file);
   });
-}
-
-export function fmtBytes(b) {
-  if (b < 1024)    return b + " B";
-  if (b < 1048576) return (b / 1024).toFixed(1)    + " KB";
-  return               (b / 1048576).toFixed(1) + " MB";
 }
 
 // ── Export helpers ────────────────────────────────────────────────
