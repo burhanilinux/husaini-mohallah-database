@@ -1,4 +1,5 @@
 import { parsePrintDocument } from "./printDocumentHelpers.js";
+import { escapePrintFrameHtml } from "./printFrameEscape.js";
 import "../printFrame.css";
 
 // In-app print preview. The document is rendered inside a shadow root in the app
@@ -8,9 +9,7 @@ import "../printFrame.css";
 // iframe.contentWindow.print() is unreliable.
 var overlayEl = null, keyHandler = null, pageStyleEl = null;
 
-function esc(v) {
-  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
+
 function isDesktopPointer() {
   try { return window.matchMedia("(hover: hover) and (pointer: fine)").matches; } catch (_e) { return false; }
 }
@@ -131,5 +130,5 @@ export function printElements(nodes, title) {
   var list = (Array.isArray(nodes) ? nodes : [nodes]).filter(Boolean);
   if (!list.length) { alert("Nothing to print."); return; }
   var body = list.map(function (n) { return n.outerHTML; }).join("");
-  printHtml(title, "<!doctype html><html><head><meta charset='utf-8'><title>" + esc(title) + "</title><style>" + BASE_CSS + "</style></head><body>" + body + "</body></html>");
+  printHtml(title, "<!doctype html><html><head><meta charset='utf-8'><title>" + escapePrintFrameHtml(title) + "</title><style>" + BASE_CSS + "</style></head><body>" + body + "</body></html>");
 }
