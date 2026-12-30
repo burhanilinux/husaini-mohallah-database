@@ -1,12 +1,6 @@
-export interface ExcelSpouseSyncUpdate {
-  personIts: number;
-  spouseIts: number;
-}
+import type { ExcelSpouseSyncPlan, ExcelSpouseSyncUpdate } from "../types/identity";
 
-export interface ExcelSpouseSyncPlan {
-  updates: ExcelSpouseSyncUpdate[];
-  toClear: number[];
-}
+export type { ExcelSpouseSyncPlan, ExcelSpouseSyncUpdate } from "../types/identity";
 
 /** Plan valid spouse links and missing-link clears after existing members are known. */
 export function buildSpouseSyncPlan(
