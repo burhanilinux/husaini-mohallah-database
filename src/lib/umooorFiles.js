@@ -92,12 +92,12 @@ export async function uploadUmoorFile(opts) {
 // Row first (so nothing visible points at a missing file), then the file.
 export async function deleteUmoorFile(f, umoorName, userEmail) {
   await sbDelete("umoor_documents", f.id);
-  try { await storageFetch("object/" + UMOOR_BUCKET + "/" + encodePath(f.storage_path), { method: "DELETE" }); } catch (_e) {}
+  try { await storageFetch("object/" + UMOOR_BUCKET + "/" + encodeStoragePath(f.storage_path), { method: "DELETE" }); } catch (_e) {}
   await logActivity("delete", "umoor_file", (umoorName || "Umoor") + " — " + (f.title || f.file_name), userEmail);
 }
 
 export async function getUmoorFileUrl(f, expiresIn) {
-  var res = await storageFetch("object/sign/" + UMOOR_BUCKET + "/" + encodePath(f.storage_path), {
+  var res = await storageFetch("object/sign/" + UMOOR_BUCKET + "/" + encodeStoragePath(f.storage_path), {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ expiresIn: expiresIn || 3600 }),
   });
