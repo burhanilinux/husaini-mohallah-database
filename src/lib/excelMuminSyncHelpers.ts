@@ -1,9 +1,9 @@
 import { cleanRow, intOrNull, text } from "./excelMuminRow";
 import type { ExcelFamilyPayload } from "../types/family";
-import type { ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan } from "../types/excel";
+import type { ExcelExistingOrganisation, ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelOrganisationEntry, ExcelOrganisationMembership, ExcelOrganisationSyncPlan, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan } from "../types/excel";
 
 export type { ExcelFamilyPayload } from "../types/family";
-export type { ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan } from "../types/excel";
+export type { ExcelExistingOrganisation, ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelOrganisationEntry, ExcelOrganisationMembership, ExcelOrganisationSyncPlan, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan } from "../types/excel";
 
 export function collectSectorReferenceKeys(
   rows: readonly ExcelMuminSyncRow[],
@@ -17,11 +17,6 @@ export function collectSectorReferenceKeys(
     if (sector && subSector) subKeySet[sector + "\u0000" + subSector] = true;
   });
   return { sectorNames, subKeySet };
-}
-
-export interface ExcelOrganisationEntry {
-  name: string;
-  roleByIts: Record<string, string | null>;
 }
 
 export function organisationEntries(
@@ -169,23 +164,6 @@ export function collectSubSectorInchargeAssignments(
     assignments[key] = current;
   });
   return assignments;
-}
-
-export interface ExcelExistingOrganisation {
-  org_id: unknown;
-  name: unknown;
-}
-
-export interface ExcelOrganisationMembership {
-  its_id: number;
-  org_id: number | undefined;
-  role: string | null;
-}
-
-export interface ExcelOrganisationSyncPlan {
-  entries: ExcelOrganisationEntry[];
-  newOrganisations: Array<{ org_id: number; name: string }>;
-  memberships: ExcelOrganisationMembership[];
 }
 
 /** Build organisation inserts and membership payloads without performing database operations. */

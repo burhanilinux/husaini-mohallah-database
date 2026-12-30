@@ -36,3 +36,27 @@ export interface ExcelSpouseLinkPlan {
   spouseIds: number[];
   neededIds: string[];
 }
+
+/** Parsed organisation name and member-role mapping from Excel rows. */
+export interface ExcelOrganisationEntry {
+  name: string;
+  roleByIts: Record<string, string | null>;
+}
+
+/** Existing organisation row shape consumed by the sync planner. */
+export interface ExcelExistingOrganisation {
+  org_id: unknown;
+  name: unknown;
+}
+
+export interface ExcelOrganisationMembership {
+  its_id: number;
+  org_id: number | undefined;
+  role: string | null;
+}
+
+export interface ExcelOrganisationSyncPlan {
+  entries: ExcelOrganisationEntry[];
+  newOrganisations: Array<{ org_id: number; name: string }>;
+  memberships: ExcelOrganisationMembership[];
+}
