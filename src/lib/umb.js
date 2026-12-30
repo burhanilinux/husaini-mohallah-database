@@ -6,6 +6,7 @@ import {
   sbGet, sbInsert, sbUpdate, sbDelete, logActivity,
 } from "./supabase.js";
 import { safeName } from "./umbFileHelpers.js";
+import { encodeStoragePath } from "./umoorStoragePath.js";
 export { fmtSize } from "./umbFileHelpers.js";
 
 export var UMB_BUCKET = "umb-documents";
@@ -49,9 +50,6 @@ async function storageFetch(path, options) {
   return res;
 }
 
-function encodePath(path) {
-  return path.split("/").map(encodeURIComponent).join("/");
-}
 
 // ── Image compression: keeps scans readable at roughly 200–400 KB ──
 export async function prepareFile(file, maxDimension) {
@@ -89,7 +87,7 @@ export async function uploadDocument(opts) {
   var folder = String(person.its_id || person.its_number || person.id);
   var path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-" + prepared.name;
 
-  var up = await storageFetch("object/" + UMB_BUCKET + "/" + encodePath(path), {
+  var up = await storageFetch("object/" + UMB_BUCKET + "/" + encodeStoragePath(path), {
     method: "POST",
     headers: { "Content-Type": prepared.type, "Cache-Control": "max-age=31536000" },
     body: prepared.blob,
@@ -110,14 +108,14 @@ export async function uploadDocument(opts) {
     await logActivity("create", "umb_document", (person.name || "") + " — " + (opts.typeName || "document"), opts.userEmail);
     return row;
   } catch (e) {
-    try { await storageFetch("object/" + UMB_BUCKET + "/" + encodePath(path), { method: "DELETE" }); } catch (_e2) {}
+    try { await storageFetch("object/" + UMB_BUCKET + "/" + encodeStoragePath(path), { method: "DELETE" }); } catch (_e2) {}
     throw e;
   }
 }
 
 // ── Delete: row first (so nothing visible points at a missing file), then the file ──
 export async function deleteDocument(doc, person, typeName, userEmail) {
-  var response = await storageFetch("object/" + UMB_BUCKET + "/" + encodePath(doc.storage_path), { method: "DELETE" });
+  var response = await storageFetch("object/" + UMB_BUCKET + "/" + encodeStoragePath(doc.storage_path), { method: "DELETE" });
   if (!response.ok && response.status !== 404) throw new Error("Could not remove the stored file (" + response.status + "). The document record was kept.");
   await sbDelete("umb_documents", doc.id);
   await logActivity("delete", "umb_document", ((person && person.name) || "") + " — " + (typeName || "document"), userEmail);
@@ -129,7 +127,7 @@ export async function deleteDocumentsForMumin(muminId, _personName, _userEmail) 
   var docs = await sbGet("umb_documents", "mumin_id=eq." + encodeURIComponent(muminId) + "&select=id,storage_path");
   for (var i = 0; i < (docs || []).length; i++) {
     var doc = docs[i];
-    var response = await storageFetch("object/" + UMB_BUCKET + "/" + encodePath(doc.storage_path), { method: "DELETE" });
+    var response = await storageFetch("object/" + UMB_BUCKET + "/" + encodeStoragePath(doc.storage_path), { method: "DELETE" });
     if (!response.ok && response.status !== 404) {
       throw new Error("Could not delete UMB file " + doc.storage_path + " (" + response.status + "). Member was not permanently deleted.");
     }
@@ -139,7 +137,7 @@ export async function deleteDocumentsForMumin(muminId, _personName, _userEmail) 
 
 // ── Signed URLs ──────────────────────────────────────────────────
 export async function getDocumentUrl(doc, expiresIn) {
-  var res = await storageFetch("object/sign/" + UMB_BUCKET + "/" + encodePath(doc.storage_path), {
+  var res = await storageFetch("object/sign/" + UMB_BUCKET + "/" + encodeStoragePath(doc.storage_path), {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ expiresIn: expiresIn || 3600 }),
   });
