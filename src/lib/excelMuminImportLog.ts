@@ -1,26 +1,14 @@
-export interface MuminImportLogCounts {
-  new?: number | null;
-  updated?: number | null;
-  unchanged?: number | null;
-  conflicts?: number | null;
-  invalid?: number | null;
-}
+import type {
+  MuminImportLogCounts,
+  MuminImportLogMeta,
+  MuminImportLogPayload,
+} from "../types/excel";
 
-export interface MuminImportLogMeta {
-  fileName?: unknown;
-  importedBy?: unknown;
-}
-
-export interface MuminImportLogPayload {
-  file_name: unknown;
-  imported_by: unknown;
-  total_rows: number | null;
-  new_count: number | null | undefined;
-  updated_count: number | null | undefined;
-  unchanged_count: number | null | undefined;
-  conflict_count: number | null | undefined;
-  invalid_count: number | null | undefined;
-}
+export type {
+  MuminImportLogCounts,
+  MuminImportLogMeta,
+  MuminImportLogPayload,
+} from "../types/excel";
 
 export function buildMuminImportLogPayload(
   meta: MuminImportLogMeta | null | undefined,
