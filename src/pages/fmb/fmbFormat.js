@@ -1,14 +1,13 @@
 import { esc, openPrint } from './fmbApi';
 import { amountWords, modeLabel, money, typeLabel } from './fmbFormatHelpers.ts';
+import { buildFmbCsvText } from './fmbCsvText.js';
 
 export { amountWords, modeLabel, money, typeLabel, MODE_LIST } from './fmbFormatHelpers.ts';
 
 var ORG = 'Faizul Mawaid Burhaniyah';
 var SUB = 'Husaini Mohallah';
 export function downloadCsv(filename, rows) {
-  var text = rows.map(function (r) {
-    return r.map(function (v) { return '"' + String(v == null ? '' : v).split('"').join('""') + '"'; }).join(',');
-  }).join('\r\n');
+  var text = buildFmbCsvText(rows);
   var blob = new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
