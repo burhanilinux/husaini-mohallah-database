@@ -122,3 +122,66 @@ export interface ExcelSubSectorCreationPlan {
     incharge_its_id: null;
   }>;
 }
+
+/** Row shape accepted by the Excel Mumin preview and import validation. */
+export type ExcelMuminRow = Record<string, unknown>;
+
+/** Existing Mumin fields compared by the Excel preview analysis. */
+export interface MuminExcelExistingRecord {
+  its_id?: unknown;
+  its_number?: unknown;
+  name?: unknown;
+  age?: unknown;
+  gender?: unknown;
+  phone?: unknown;
+  email?: unknown;
+  address?: unknown;
+  area_sector?: unknown;
+  family_id?: unknown;
+  spouse_its_id?: unknown;
+  status?: unknown;
+  deleted_at?: unknown;
+}
+
+/** Counts produced by the Excel Mumin preview analysis. */
+export interface MuminExcelAnalysisCounts {
+  new: number;
+  updated: number;
+  unchanged: number;
+  conflicts: number;
+  invalid: number;
+}
+
+/** One row-level finding in the Excel Mumin preview. */
+export interface MuminExcelAnalysisDetail {
+  row: number | string;
+  its: number | string;
+  name: string;
+  reason?: string;
+  changes?: string[];
+}
+
+/** Grouped row-level findings produced by the Excel Mumin preview. */
+export interface MuminExcelAnalysisDetails {
+  new: MuminExcelAnalysisDetail[];
+  updated: MuminExcelAnalysisDetail[];
+  unchanged: MuminExcelAnalysisDetail[];
+  conflicts: MuminExcelAnalysisDetail[];
+  invalid: MuminExcelAnalysisDetail[];
+}
+
+/** Self-headed family member detected during Excel preview validation. */
+export interface MuminExcelSelfHeadedFamilyMember {
+  row: number;
+  its: number;
+  name: string;
+}
+
+/** Complete analysis returned by the Excel Mumin preview. */
+export interface MuminExcelAnalysis {
+  counts: MuminExcelAnalysisCounts;
+  details: MuminExcelAnalysisDetails;
+  blocking: boolean;
+  newSectors: string[];
+  selfHeadedFM: MuminExcelSelfHeadedFamilyMember[];
+}
