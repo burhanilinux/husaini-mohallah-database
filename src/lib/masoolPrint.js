@@ -1,6 +1,7 @@
 import { getPhotoUrl } from "./storage.js";
 import { printHtml } from "./printFrame.js";
 import { esc, leadHtml, hofTable } from "./masoolPrintHelpers.ts";
+import { collectMasoolPrintPhotoUrls } from "./masoolPrintPhotoHelpers.ts";
 
 var CSS = [
   "@page{size:A4;margin:12mm}",
@@ -38,20 +39,7 @@ var CSS = [
 // "directly under Masool" table are omitted.
 // Must be called directly from a click handler (opens the window synchronously).
 export function printMasoolHofDirectory(sectors, title) {
-  var all = [];
-  sectors.forEach(function (s) {
-    if (!s.hideMasool) {
-      all = all.concat(s.unassignedHofs || []);
-      if (s.masoolPhoto) all.push({ photo_url: s.masoolPhoto });
-    }
-    (s.subs || []).forEach(function (sub) {
-      all = all.concat(sub.hofs || []);
-      if (sub.musaidPhoto) all.push({ photo_url: sub.musaidPhoto });
-    });
-  });
-  var urls = {};
-  all.forEach(function (m) { if (m.photo_url) urls[m.photo_url] = true; });
-  var keys = Object.keys(urls);
+  var keys = collectMasoolPrintPhotoUrls(sectors);
 
   Promise.all(keys.map(function (k) { return getPhotoUrl(k).catch(function () { return null; }); }))
     .then(function (resolved) {
