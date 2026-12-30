@@ -1,30 +1,23 @@
 import { analyzeMuminExcel } from "./excelMuminPreview.js";
 import type {
   ExcelMuminRow,
-  MuminExcelAnalysis,
   MuminExcelExistingRecord,
 } from "./excelMuminPreview";
 import { syncMuminExcel } from "./excelMuminSync.js";
 import { sbGet } from "./supabase.js";
 import { buildMuminImportBlockingMessage } from "./excelMuminImportGuard";
 
-export interface SafeMuminImportProgress {
-  stage: string;
-  done: number;
-  total: number;
-}
+import type {
+  SafeMuminImportOptions,
+  SafeMuminImportProgress,
+  SafeMuminImportResult,
+} from "../types/import";
 
-export interface SafeMuminImportOptions {
-  fileName?: string | null;
-  importedBy?: string | null;
-  existingSectorNames?: readonly unknown[];
-  progress?: (progress: SafeMuminImportProgress) => void;
-}
-
-export interface SafeMuminImportResult {
-  analysis: MuminExcelAnalysis;
-  syncResult: unknown;
-}
+export type {
+  SafeMuminImportOptions,
+  SafeMuminImportProgress,
+  SafeMuminImportResult,
+} from "../types/import";
 
 // The UI preview is helpful, but correctness must not depend on the UI state.
 // Re-run the blocking checks immediately before any database writes.
