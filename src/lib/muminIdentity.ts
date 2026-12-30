@@ -1,9 +1,12 @@
 import { normalizeIts } from "../types/mumin";
+import type {
+  MuminIdentityRecord,
+  RestorableSpouseLinkRecord,
+  RestoredMuminIdentity,
+} from "../types/identity";
 
-export interface MuminIdentityRecord {
-  its_number?: string | number | null;
-  its_id?: string | number | null;
-}
+// Preserve existing type exports for current consumers.
+export type { MuminIdentityRecord, RestorableSpouseLinkRecord } from "../types/identity";
 
 /**
  * Find the first Mumin matching an ITS value.
@@ -23,20 +26,13 @@ export function findMuminByIts<T extends MuminIdentityRecord>(
   ) || null;
 }
 
-
-/** A deferred spouse relationship written after both Mumin rows exist. */
-export interface RestorableSpouseLinkRecord {
-  its_id: string | number | null;
-  spouse_its_id: string | number | null;
-}
-
 /**
  * Keep only spouse links whose two ITS identities are present in the database.
  * String-key lookup intentionally mirrors the backup restore's prior behavior.
  */
 export function filterRestorableSpouseLinks<T extends RestorableSpouseLinkRecord>(
   links: readonly T[],
-  restoredIdentities: readonly { its_id?: string | number | null }[] | null | undefined,
+  restoredIdentities: readonly RestoredMuminIdentity[] | null | undefined,
 ): T[] {
   const restoredSet: Record<string, boolean> = {};
   (restoredIdentities || []).forEach((member) => {
