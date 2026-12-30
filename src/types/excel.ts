@@ -11,3 +11,9 @@ export interface ExcelMuminSyncRow {
   HOF_FM_TYPE?: unknown;
   Spouse_ITS_ID?: unknown;
 }
+
+/** Lookup sets collected from Excel sector and sub-sector columns. */
+export interface ExcelSectorReferenceKeys {
+  sectorNames: Record<string, true>;
+  subKeySet: Record<string, true>;
+}
