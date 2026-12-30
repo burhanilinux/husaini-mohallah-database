@@ -1,5 +1,6 @@
 import { getToken, refreshSession, clearStoredSession } from '../../lib/supabase';
 import { printHtml } from '../../lib/printFrame.js';
+import { esc } from './fmbApiHelpers.ts';
 
 export { dateRange, toISO, today } from './fmbDateHelpers.ts';
 
@@ -39,9 +40,7 @@ export function dbRpc(fn, args) { return api('POST', 'rpc/' + fn, args || {}); }
 export function mSelect() {
   return 'mumin:mumin_data(' + MUMIN.name + ',' + MUMIN.its + ',' + MUMIN.sector + ')';
 }
-export function esc(s) {
-  return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;');
-}
+export { esc };
 export function openPrint(html) {
   printHtml('FMB Report', html, { manual: true });
 }
