@@ -1,9 +1,9 @@
 import { cleanRow, intOrNull, text } from "./excelMuminRow";
 import type { ExcelFamilyPayload } from "../types/family";
-import type { ExcelMuminSyncRow, ExcelSectorReferenceKeys } from "../types/excel";
+import type { ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelSectorReferenceKeys } from "../types/excel";
 
 export type { ExcelFamilyPayload } from "../types/family";
-export type { ExcelMuminSyncRow, ExcelSectorReferenceKeys } from "../types/excel";
+export type { ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelSectorReferenceKeys } from "../types/excel";
 
 export function collectSectorReferenceKeys(
   rows: readonly ExcelMuminSyncRow[],
@@ -22,11 +22,6 @@ export function collectSectorReferenceKeys(
 export interface ExcelOrganisationEntry {
   name: string;
   roleByIts: Record<string, string | null>;
-}
-
-export interface ExcelIncharge {
-  its: number | null;
-  name: string;
 }
 
 export function organisationEntries(
@@ -138,11 +133,6 @@ export function collectInchargeIds(
     });
   });
   return inchargeIds;
-}
-
-export interface ExcelInchargeAssignment {
-  its: number | null;
-  name: string;
 }
 
 /** Collect the first valid incharge assignment for each sector. */
