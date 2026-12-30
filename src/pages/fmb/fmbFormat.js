@@ -1,5 +1,5 @@
 import { esc, openPrint } from './fmbApi';
-import { amountWords, modeLabel, money, typeLabel, FMB_PRINT_CSS } from './fmbFormatHelpers.ts';
+import { amountWords, modeLabel, money, typeLabel, FMB_PRINT_CSS as PRINT_CSS } from './fmbFormatHelpers.ts';
 import { buildFmbCsvText } from './fmbCsvText.js';
 
 export { amountWords, modeLabel, money, typeLabel, MODE_LIST, FMB_PRINT_CSS as PRINT_CSS } from './fmbFormatHelpers.ts';
