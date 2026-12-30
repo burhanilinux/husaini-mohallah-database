@@ -13,20 +13,12 @@ import {
   logActivity,
 } from "./supabase.js";
 import { encodeStoragePath } from "./umoorStoragePath.js";
+import { safeUmoorFileName } from "./umoorFileName.js";
 
 export var ACCEPT_ATTR = ".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx";
 var BUCKET = "umoor-files";
 var MAX_FILE_BYTES = 5 * 1024 * 1024;
 var ALLOWED_EXT = /\.(jpe?g|png|webp|pdf|docx?|xlsx?|pptx?)$/i;
-
-function safeName(name) {
-  var cleaned = String(name || "file")
-    .normalize("NFKD")
-    .replace(/[^\w.\-]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return (cleaned || "file").slice(-100);
-}
-
 
 async function storageFetch(path, options) {
   async function send(token) {
@@ -70,7 +62,7 @@ export async function uploadUmoorFile(options) {
   }
   if (file.size > MAX_FILE_BYTES) throw new Error("File is larger than 5 MB.");
 
-  var fileName = safeName(file.name);
+  var fileName = safeUmoorFileName(file.name);
   var storagePath = String(umoorId) + "/" + Date.now() + "-" +
     Math.random().toString(36).slice(2, 8) + "-" + fileName;
 
