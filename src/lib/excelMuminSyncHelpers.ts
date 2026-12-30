@@ -1,4 +1,4 @@
-import { cleanRow } from "./excelMuminRow";
+import { cleanRow, intOrNull, text } from "./excelMuminRow";
 
 export interface ExcelMuminSyncRow {
   [key: string]: unknown;
@@ -46,16 +46,6 @@ export interface ExcelIncharge {
   name: string;
 }
 
-function text(value: unknown): string {
-  return value === null || value === undefined ? "" : String(value).trim();
-}
-
-function intOrNull(value: unknown): number | null {
-  const raw = text(value);
-  if (!raw) return null;
-  const number = Number(raw);
-  return Number.isFinite(number) && number !== 0 ? Math.trunc(number) : null;
-}
 
 export function organisationEntries(
   rows: readonly ExcelMuminSyncRow[],
