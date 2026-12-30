@@ -1,60 +1,8 @@
+import { PRINT_CSS } from "./printStyles.ts";
 import { getMuminAge } from "./utils.js";
 import { printHtml } from "./printFrame.js";
 import { esc, makeBarcode } from "./printHelpers.ts";
 import { formatPrintDate } from "./printDate.js";
-
-// ── Shared print stylesheet (used by every print popup) ───────────
-var PRINT_CSS = [
-  "*{-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact}",
-  "body{margin:40px;font-family:'Roboto',sans-serif;background:#fff;color:#111}",
-  ".print-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #c9a84c;padding-bottom:16px;margin-bottom:20px}",
-  ".print-logo{font-size:20px;font-weight:700;color:#8a6a1a}",
-  ".print-logo-sub{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#888;margin-top:3px}",
-  ".print-date{font-size:11px;color:#888;text-align:right;line-height:1.6}",
-  ".print-type{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#8a6a1a;margin-bottom:6px}",
-  ".print-title{font-size:22px;font-weight:700;color:#111;margin-bottom:6px}",
-  ".print-subtitle{font-size:12px;color:#666;margin-bottom:20px}",
-  ".print-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}",
-  ".print-field{border:1px solid #e5e5e5;border-radius:6px;padding:8px 12px}",
-  ".print-field.full{grid-column:span 2}",
-  ".print-field-label{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:3px}",
-  ".print-field-val{font-size:13px;color:#111;font-weight:500}",
-  ".print-section-title{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#8a6a1a;margin:18px 0 8px;font-weight:700;border-bottom:1px solid #f0e6cc;padding-bottom:4px}",
-  ".print-desc{border:1px solid #e5e5e5;border-radius:6px;padding:12px 16px;font-size:13px;color:#333;line-height:1.7;margin-bottom:16px}",
-  ".print-family-box{border:1px solid #f0e6cc;border-radius:8px;padding:12px 16px;background:#fffdf7;margin-bottom:16px}",
-  ".print-family-name{font-size:14px;font-weight:600;color:#8a6a1a}",
-  ".print-family-role{font-size:11px;color:#666;margin-left:8px}",
-  ".print-att-list{display:flex;flex-direction:column;gap:6px}",
-  ".print-att-item{font-size:12px;color:#333;background:#fafafa;border:1px solid #eee;border-radius:6px;padding:6px 12px}",
-  ".print-due{border:1px solid #fde68a;border-radius:6px;padding:10px 16px;font-size:13px;color:#92400e;background:#fffbeb;margin-bottom:16px}",
-  ".print-badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid}",
-  ".print-badge-active{color:#15803d;border-color:#86efac;background:#f0fdf4}",
-  ".print-badge-closed{color:#6b7280;border-color:#d1d5db;background:#f9fafb}",
-  ".print-badge-pending{color:#92400e;border-color:#fde68a;background:#fffbeb}",
-  ".print-footer{margin-top:36px;padding-top:12px;border-top:1px solid #e5e5e5;font-size:10px;color:#aaa;display:flex;justify-content:space-between}",
-  ".idcard-page{display:flex;align-items:center;justify-content:center;min-height:90vh;background:#f3f3f3}",
-  ".idcard{width:300px;border-radius:18px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:'Roboto',sans-serif;position:relative;background:#15110a}",
-  ".idcard-top{position:relative;height:196px;background:linear-gradient(135deg,#1a1410 0%,#2a1f10 35%,#8a6a1a 70%,#c9a84c 100%);overflow:hidden}",
-  ".idcard-diag1{position:absolute;width:220px;height:220px;background:rgba(0,0,0,.28);transform:rotate(45deg);top:-90px;left:-70px}",
-  ".idcard-diag2{position:absolute;width:180px;height:180px;background:rgba(0,0,0,.22);transform:rotate(45deg);top:30px;right:-90px}",
-  ".idcard-brand{position:relative;z-index:2;text-align:center;padding-top:14px}",
-  ".idcard-brand-name{font-size:11px;font-weight:700;letter-spacing:2px;color:#fff;text-transform:uppercase}",
-  ".idcard-brand-sub{font-size:8px;letter-spacing:2px;color:#e8d9b0;text-transform:uppercase;margin-top:2px}",
-  ".idcard-photo-wrap{position:absolute;left:50%;top:66px;transform:translateX(-50%);width:104px;height:104px;border-radius:14px;background:#fff;border:3px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(0,0,0,.3);overflow:hidden;z-index:3;display:flex;align-items:center;justify-content:center}",
-  ".idcard-photo-wrap img{width:100%;height:100%;object-fit:cover}",
-  ".idcard-photo-initial{font-size:40px;font-weight:700;color:#8a6a1a;background:#f0e6cc;width:100%;height:100%;display:flex;align-items:center;justify-content:center}",
-  ".idcard-body{background:#15110a;padding-top:20px;padding-bottom:18px;text-align:center}",
-  ".idcard-name{font-size:17px;font-weight:800;letter-spacing:.5px;color:#fff;text-transform:uppercase;margin-bottom:16px}",
-  ".idcard-role{font-size:10px;font-weight:600;letter-spacing:2px;color:#c9a84c;text-transform:uppercase;margin-bottom:16px}",
-  ".idcard-info{padding:0 26px;text-align:left}",
-  ".idcard-info-row{display:flex;font-size:10px;color:#d8cdb0;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}",
-  ".idcard-info-label{width:62px;color:#9a8a5f;flex-shrink:0}",
-  ".idcard-info-colon{width:10px;flex-shrink:0;color:#9a8a5f}",
-  ".idcard-info-val{color:#fff;font-weight:500;word-break:break-word}",
-  ".idcard-barcode-wrap{padding:16px 26px 20px;text-align:center}",
-  ".idcard-barcode{display:inline-flex;align-items:flex-end;gap:1px;height:34px}",
-  ".idcard-barcode-id{font-size:8px;color:#9a8a5f;letter-spacing:2px;margin-top:6px}"
-].join("");
 
 // ── Popup opener (Blob URL — avoids the document.write CSS-as-text bug) ──
 function openPrint(title, bodyHtml) {
