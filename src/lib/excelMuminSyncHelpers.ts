@@ -1,20 +1,9 @@
 import { cleanRow, intOrNull, text } from "./excelMuminRow";
 import type { ExcelFamilyPayload } from "../types/family";
+import type { ExcelMuminSyncRow } from "../types/excel";
 
 export type { ExcelFamilyPayload } from "../types/family";
-
-export interface ExcelMuminSyncRow {
-  [key: string]: unknown;
-  ITS_ID?: unknown;
-  Sector?: unknown;
-  Sub_Sector?: unknown;
-  Organisation?: unknown;
-  Organisation_CSV?: unknown;
-  Family_ID?: unknown;
-  HOF_ID?: unknown;
-  HOF_FM_TYPE?: unknown;
-  Spouse_ITS_ID?: unknown;
-}
+export type { ExcelMuminSyncRow } from "../types/excel";
 
 export interface ExcelSectorReferenceKeys {
   sectorNames: Record<string, true>;
@@ -35,10 +24,6 @@ export function collectSectorReferenceKeys(
   return { sectorNames, subKeySet };
 }
 
-
-
-
-
 export interface ExcelOrganisationEntry {
   name: string;
   roleByIts: Record<string, string | null>;
@@ -48,7 +33,6 @@ export interface ExcelIncharge {
   its: number | null;
   name: string;
 }
-
 
 export function organisationEntries(
   rows: readonly ExcelMuminSyncRow[],
@@ -147,7 +131,6 @@ export function prepareMuminSyncRows(
   return Object.keys(unique).map((key) => unique[key]);
 }
 
-
 /** Collect valid ITS IDs referenced by the four Excel incharge columns. */
 export function collectInchargeIds(
   rows: readonly ExcelMuminSyncRow[],
@@ -161,7 +144,6 @@ export function collectInchargeIds(
   });
   return inchargeIds;
 }
-
 
 export interface ExcelInchargeAssignment {
   its: number | null;
@@ -209,7 +191,6 @@ export function collectSubSectorInchargeAssignments(
   });
   return assignments;
 }
-
 
 export interface ExcelExistingOrganisation {
   org_id: unknown;
@@ -262,7 +243,6 @@ export function buildOrganisationSyncPlan(
   });
   return { entries, newOrganisations, memberships };
 }
-
 
 export interface ExcelSectorInchargeRecord {
   id: unknown;
@@ -338,7 +318,6 @@ export function buildSubSectorInchargeUpdates(
     return Object.keys(patch).length ? [{ id, patch }] : [];
   });
 }
-
 
 export interface ExcelSectorRecordForCreation {
   id: unknown;
