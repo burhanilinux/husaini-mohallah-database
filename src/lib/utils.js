@@ -14,4 +14,10 @@ export { calcAge, getMuminAge, compareMuminByAge, sortFamilyMembers } from "./mu
 export { toCSV, parseCSV } from "./csvHelpers.ts";
 
 // Browser file conversion is implemented in TypeScript.
-export { fileToBase64 } from "./fileToBase64.ts
+export { fileToBase64 } from "./fileToBase64.ts";
+
+// ── Export helpers ────────────────────────────────────────────────
+export function toXLS(rows, cols, sheetName) {
+  var xml = buildXlsXml(rows, cols, sheetName);
+  downloadBlob(xml, (sheetName || "export") + ".xls", "application/vnd.ms-excel");
+}
