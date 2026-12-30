@@ -1,4 +1,7 @@
 import { cleanRow, intOrNull, text } from "./excelMuminRow";
+import type { ExcelFamilyPayload } from "../types/family";
+
+export type { ExcelFamilyPayload } from "../types/family";
 
 export interface ExcelMuminSyncRow {
   [key: string]: unknown;
@@ -77,12 +80,6 @@ export function incharge(row: ExcelMuminSyncRow, prefix: string): ExcelIncharge 
     its: intOrNull(row[prefix + "_ITSID"]),
     name: text(row[prefix + "_Name"]),
   };
-}
-
-export interface ExcelFamilyPayload {
-  family_id: number;
-  hof_its_id: number | null;
-  sabil_no: null;
 }
 
 export function familyPayloads(
