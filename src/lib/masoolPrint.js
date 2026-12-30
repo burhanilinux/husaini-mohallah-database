@@ -1,5 +1,6 @@
 import { getPhotoUrl } from "./storage.js";
 import { printHtml } from "./printFrame.js";
+import { formatPrintDate } from "./printDate.js";
 import { esc, leadHtml, hofTable } from "./masoolPrintHelpers.ts";
 import { collectMasoolPrintPhotoUrls } from "./masoolPrintPhotoHelpers.ts";
 
@@ -45,7 +46,7 @@ export function printMasoolHofDirectory(sectors, title) {
     .then(function (resolved) {
       var photoMap = {};
       keys.forEach(function (k, i) { photoMap[k] = resolved[i]; });
-      var today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+      var today = formatPrintDate(new Date());
       var body = "";
       sectors.forEach(function (s) {
         body += "<div class='sector'>";
