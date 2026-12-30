@@ -17,3 +17,15 @@ export interface ExcelSectorReferenceKeys {
   sectorNames: Record<string, true>;
   subKeySet: Record<string, true>;
 }
+
+/** Normalized Excel incharge identity. */
+export interface ExcelIncharge {
+  its: number | null;
+  name: string;
+}
+
+/** Resolved incharge assignment used by sector and sub-sector sync planners. */
+export interface ExcelInchargeAssignment {
+  its: number | null;
+  name: string;
+}
