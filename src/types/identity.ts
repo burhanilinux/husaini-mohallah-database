@@ -14,3 +14,15 @@ export interface RestorableSpouseLinkRecord {
 export interface RestoredMuminIdentity {
   its_id?: string | number | null;
 }
+
+/** One validated spouse-link update produced by the Excel sync planner. */
+export interface ExcelSpouseSyncUpdate {
+  personIts: number;
+  spouseIts: number;
+}
+
+/** Planned spouse-link updates and ITS records whose links should be cleared. */
+export interface ExcelSpouseSyncPlan {
+  updates: ExcelSpouseSyncUpdate[];
+  toClear: number[];
+}
