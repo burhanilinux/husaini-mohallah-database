@@ -7,7 +7,6 @@ import { buildMuminPayload } from "./excelMuminPayload.ts";
 import { buildMuminImportLogPayload } from "./excelMuminImportLog.ts";
 export { parseMuminExcel } from "./excelMuminParse.ts";
 
-import { SOURCE_COLUMNS } from "./excelMuminSourceColumns.ts";
 export { SOURCE_COLUMNS } from "./excelMuminSourceColumns.ts";
 
 
