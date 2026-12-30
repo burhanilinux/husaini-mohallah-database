@@ -2,6 +2,7 @@ import { remarksSectionHtml, REMARKS_CSS } from "./notes.js";
 import { getMuminAge } from "./utils.js";
 import { printHtml } from "./printFrame.js";
 import { esc, FULL_PROFILE_SECTIONS, manualFallbackValue } from "./muminA4PrintHelpers.ts";
+import { getMuminA4DataQualityWarnings } from "./muminA4DataQuality.ts";
 
 function openA4(title, html, _targetWindow) {
   var css = [
@@ -32,13 +33,7 @@ export function printMuminA4(m, familyRecord, familyMembers, sectorInfo, photoUr
   var age = getMuminAge(m);
   var initial = esc((m.name || "?").trim().charAt(0).toUpperCase());
   var photo = (photoUrl || m.photo_url) ? "<img src=\'" + esc(photoUrl || m.photo_url) + "\' alt=\'\'>" : initial;
-  var warnings = [];
-  if (!m.its_number) warnings.push("Missing ITS number");
-  if (!m.phone) warnings.push("Missing phone number");
-  if (!m.dob && !m.age) warnings.push("Missing DOB / age");
-  if (!m.area_sector) warnings.push("Area Sector not assigned");
-  if (!familyRecord) warnings.push("Family record not assigned");
-  if (familyRecord && !familyRecord.hof_its_id) warnings.push("Family has no HOF assigned");
+  var warnings = getMuminA4DataQualityWarnings(m, familyRecord);
 
   var h = "<div class='sheet'>";
   h += "<div class='head'><div><div class='brand'>Husaini Mohallah</div><div class='sub'>Mumineen Community Database</div></div><div class='date'><strong>Mumin Profile</strong><br>Printed " + esc(today) + "</div></div>";
