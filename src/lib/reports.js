@@ -1,5 +1,6 @@
 import { sortFamilyMembers } from "./utils.js";
 import { reportSourceData as ext, getReportValue as getVal, getReportMuminAge as getMuminAgeLocal } from "./reportRowHelpers.ts";
+import { getAsharaMubarakaCount } from "./asharaAttendance.ts";
 // ── Report row builders ──────────────────────────────────────────
 // Each function takes whatever slice of app state it needs and returns
 // { cols, rows, filename } — consumed by both the Reports page print
@@ -238,10 +239,7 @@ export function buildReportRows(reportId, extra, ctx) {
       { label: "21+ times", test: function (v) { return v >= 21; } },
     ];
     function ashCount(m) {
-      var raw = m.ashara_mubaraka !== undefined && m.ashara_mubaraka !== null ? m.ashara_mubaraka : ext(m).Ashara_Mubaraka;
-      if (raw === null || raw === undefined || String(raw).trim() === "") return null;
-      var n = Number(raw);
-      return Number.isFinite(n) ? n : null;
+      return getAsharaMubarakaCount(m.ashara_mubaraka, ext(m).Ashara_Mubaraka);
     }
     var counts = muminData.map(ashCount);
     var recorded = counts.filter(function (c) { return c !== null; });
@@ -261,10 +259,7 @@ export function buildReportRows(reportId, extra, ctx) {
 
   if (reportId === "ashara_mubaraka_top") {
     function ashCount2(m) {
-      var raw = m.ashara_mubaraka !== undefined && m.ashara_mubaraka !== null ? m.ashara_mubaraka : ext(m).Ashara_Mubaraka;
-      if (raw === null || raw === undefined || String(raw).trim() === "") return null;
-      var n = Number(raw);
-      return Number.isFinite(n) ? n : null;
+      return getAsharaMubarakaCount(m.ashara_mubaraka, ext(m).Ashara_Mubaraka);
     }
     var withCount = muminData.filter(function (m) { return ashCount2(m) !== null && ashCount2(m) > 0; })
       .sort(function (a, b) { return ashCount2(b) - ashCount2(a); });
