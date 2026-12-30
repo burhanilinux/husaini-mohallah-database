@@ -15,15 +15,8 @@ export { calcAge, getMuminAge, compareMuminByAge, sortFamilyMembers } from "./mu
 // CSV formatting and parsing helpers are implemented in TypeScript.
 export { toCSV, parseCSV } from "./csvHelpers.ts";
 
-// ── File helpers ──────────────────────────────────────────────────
-export function fileToBase64(file) {
-  return new Promise(function (res, rej) {
-    var r = new FileReader();
-    r.onload = function () { res(r.result); };
-    r.onerror = rej;
-    r.readAsDataURL(file);
-  });
-}
+// Browser file conversion is implemented in TypeScript.
+export { fileToBase64 } from "./fileToBase64.ts";
 
 // ── Export helpers ────────────────────────────────────────────────
 export function downloadBlob(content, filename, mime) {
