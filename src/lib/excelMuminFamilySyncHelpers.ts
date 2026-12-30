@@ -1,14 +1,6 @@
-import type { ExcelFamilyPayload } from "./excelMuminSyncHelpers";
+import type { ExcelFamilyPayload, ExcelExistingFamilyRecord, ExcelFamilySyncPlan } from "../types/family";
 
-export interface ExcelExistingFamilyRecord {
-  family_id: unknown;
-  hof_its_id: unknown;
-}
-
-export interface ExcelFamilySyncPlan {
-  newFamilies: ExcelFamilyPayload[];
-  hofUpdates: ExcelFamilyPayload[];
-}
+export type { ExcelExistingFamilyRecord, ExcelFamilySyncPlan } from "../types/family";
 
 /** Separate new-family inserts from HOF corrections without performing database operations. */
 export function buildFamilySyncPlan(
