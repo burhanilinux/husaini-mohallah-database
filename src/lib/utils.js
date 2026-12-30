@@ -1,7 +1,8 @@
 import { buildXlsXml } from "./xlsExport.js";
 import { fmtBytes } from "./fileSizeHelpers.js";
+import { downloadBlob } from "./downloadBlob.js";
 
-export { fmtBytes };
+export { fmtBytes, downloadBlob };
 
 // Legacy Umoor prefix lookup is implemented in TypeScript.
 export { getUmoorPrefix } from "./umoorPrefix.ts";
@@ -13,20 +14,4 @@ export { calcAge, getMuminAge, compareMuminByAge, sortFamilyMembers } from "./mu
 export { toCSV, parseCSV } from "./csvHelpers.ts";
 
 // Browser file conversion is implemented in TypeScript.
-export { fileToBase64 } from "./fileToBase64.ts";
-
-// ── Export helpers ────────────────────────────────────────────────
-export function downloadBlob(content, filename, mime) {
-  var blob = new Blob([content], { type: mime });
-  var url  = URL.createObjectURL(blob);
-  var a    = document.createElement("a");
-  a.href = url; a.download = filename; a.click();
-  // Safari/iOS may begin the download after the click handler returns.
-  // Revoking synchronously can cancel the hand-off before it starts.
-  window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-}
-
-export function toXLS(rows, cols, sheetName) {
-  var xml = buildXlsXml(rows, cols, sheetName);
-  downloadBlob(xml, (sheetName || "export") + ".xls", "application/vnd.ms-excel");
-}
+export { fileToBase64 } from "./fileToBase64.ts
