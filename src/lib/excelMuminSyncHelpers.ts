@@ -1,9 +1,9 @@
 import { cleanRow, intOrNull, text } from "./excelMuminRow";
 import type { ExcelFamilyPayload } from "../types/family";
-import type { ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelSectorReferenceKeys } from "../types/excel";
+import type { ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan } from "../types/excel";
 
 export type { ExcelFamilyPayload } from "../types/family";
-export type { ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelSectorReferenceKeys } from "../types/excel";
+export type { ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan } from "../types/excel";
 
 export function collectSectorReferenceKeys(
   rows: readonly ExcelMuminSyncRow[],
@@ -77,12 +77,6 @@ export function familyPayloads(
     }
   });
   return Object.keys(familyMap).map((key) => familyMap[key]);
-}
-
-export interface ExcelSpouseLinkPlan {
-  spouseLinks: Record<string, number>;
-  spouseIds: number[];
-  neededIds: string[];
 }
 
 export function spouseLinkPlan(
