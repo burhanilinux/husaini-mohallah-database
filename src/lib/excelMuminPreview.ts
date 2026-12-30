@@ -1,60 +1,23 @@
 import { SOURCE_COLUMNS } from "./excelMuminSync.js";
+import type {
+  ExcelMuminRow,
+  MuminExcelAnalysis,
+  MuminExcelAnalysisCounts,
+  MuminExcelAnalysisDetail,
+  MuminExcelAnalysisDetails,
+  MuminExcelExistingRecord,
+  MuminExcelSelfHeadedFamilyMember,
+} from "../types/excel";
 
-export type ExcelMuminRow = Record<string, unknown>;
-
-export interface MuminExcelExistingRecord {
-  its_id?: unknown;
-  its_number?: unknown;
-  name?: unknown;
-  age?: unknown;
-  gender?: unknown;
-  phone?: unknown;
-  email?: unknown;
-  address?: unknown;
-  area_sector?: unknown;
-  family_id?: unknown;
-  spouse_its_id?: unknown;
-  status?: unknown;
-  deleted_at?: unknown;
-}
-
-export interface MuminExcelAnalysisCounts {
-  new: number;
-  updated: number;
-  unchanged: number;
-  conflicts: number;
-  invalid: number;
-}
-
-export interface MuminExcelAnalysisDetail {
-  row: number | string;
-  its: number | string;
-  name: string;
-  reason?: string;
-  changes?: string[];
-}
-
-export interface MuminExcelAnalysisDetails {
-  new: MuminExcelAnalysisDetail[];
-  updated: MuminExcelAnalysisDetail[];
-  unchanged: MuminExcelAnalysisDetail[];
-  conflicts: MuminExcelAnalysisDetail[];
-  invalid: MuminExcelAnalysisDetail[];
-}
-
-export interface MuminExcelSelfHeadedFamilyMember {
-  row: number;
-  its: number;
-  name: string;
-}
-
-export interface MuminExcelAnalysis {
-  counts: MuminExcelAnalysisCounts;
-  details: MuminExcelAnalysisDetails;
-  blocking: boolean;
-  newSectors: string[];
-  selfHeadedFM: MuminExcelSelfHeadedFamilyMember[];
-}
+export type {
+  ExcelMuminRow,
+  MuminExcelAnalysis,
+  MuminExcelAnalysisCounts,
+  MuminExcelAnalysisDetail,
+  MuminExcelAnalysisDetails,
+  MuminExcelExistingRecord,
+  MuminExcelSelfHeadedFamilyMember,
+} from "../types/excel";
 
 function text(value: unknown): string {
   return value === null || value === undefined ? "" : String(value).trim();
