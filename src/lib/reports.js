@@ -1,6 +1,7 @@
 import { sortFamilyMembers } from "./utils.js";
 import { reportSourceData as ext, getReportValue as getVal, getReportMuminAge as getMuminAgeLocal } from "./reportRowHelpers.ts";
 import { getAsharaMubarakaCount } from "./asharaAttendance.ts";
+import { formatReportTimestamp } from "./reportTimestamp.js";
 // ── Report row builders ──────────────────────────────────────────
 // Each function takes whatever slice of app state it needs and returns
 // { cols, rows, filename } — consumed by both the Reports page print
@@ -275,7 +276,7 @@ export function buildReportRows(reportId, extra, ctx) {
       cols: ["imported_at", "file_name", "imported_by", "new_count", "updated_count", "unchanged_count", "conflict_count", "invalid_count"],
       rows: importLogData.map(function (l) {
         return {
-          imported_at: l.imported_at ? new Date(l.imported_at).toLocaleString() : "",
+          imported_at: formatReportTimestamp(l.imported_at),
           file_name: l.file_name || "", imported_by: l.imported_by || "",
           new_count: l.new_count || 0, updated_count: l.updated_count || 0,
           unchanged_count: l.unchanged_count || 0, conflict_count: l.conflict_count || 0, invalid_count: l.invalid_count || 0,
@@ -289,7 +290,7 @@ export function buildReportRows(reportId, extra, ctx) {
     return {
       cols: ["created_at", "user_email", "action", "entity_type", "entity_name"],
       rows: activityLog.map(function (a) {
-        return { created_at: a.created_at ? new Date(a.created_at).toLocaleString() : "", user_email: a.user_email || "", action: a.action || "", entity_type: a.entity_type || "", entity_name: a.entity_name || "" };
+        return { created_at: formatReportTimestamp(a.created_at), user_email: a.user_email || "", action: a.action || "", entity_type: a.entity_type || "", entity_name: a.entity_name || "" };
       }),
       filename: "activity_log",
     };
