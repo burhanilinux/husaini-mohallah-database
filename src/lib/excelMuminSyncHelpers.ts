@@ -1,9 +1,9 @@
 import { cleanRow, intOrNull, text } from "./excelMuminRow";
 import type { ExcelFamilyPayload } from "../types/family";
-import type { ExcelExistingOrganisation, ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelOrganisationEntry, ExcelOrganisationMembership, ExcelOrganisationSyncPlan, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan } from "../types/excel";
+import type { ExcelExistingOrganisation, ExcelIncharge, ExcelInchargeAssignment, ExcelInchargeUpdate, ExcelMuminSyncRow, ExcelOrganisationEntry, ExcelOrganisationMembership, ExcelOrganisationSyncPlan, ExcelSectorCreationPlan, ExcelSectorInchargeRecord, ExcelSectorRecordForCreation, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan, ExcelSubSectorCreationPlan, ExcelSubSectorInchargeRecord, ExcelSubSectorRecordForCreation } from "../types/excel";
 
 export type { ExcelFamilyPayload } from "../types/family";
-export type { ExcelExistingOrganisation, ExcelIncharge, ExcelInchargeAssignment, ExcelMuminSyncRow, ExcelOrganisationEntry, ExcelOrganisationMembership, ExcelOrganisationSyncPlan, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan } from "../types/excel";
+export type { ExcelExistingOrganisation, ExcelIncharge, ExcelInchargeAssignment, ExcelInchargeUpdate, ExcelMuminSyncRow, ExcelOrganisationEntry, ExcelOrganisationMembership, ExcelOrganisationSyncPlan, ExcelSectorCreationPlan, ExcelSectorInchargeRecord, ExcelSectorRecordForCreation, ExcelSectorReferenceKeys, ExcelSpouseLinkPlan, ExcelSubSectorCreationPlan, ExcelSubSectorInchargeRecord, ExcelSubSectorRecordForCreation } from "../types/excel";
 
 export function collectSectorReferenceKeys(
   rows: readonly ExcelMuminSyncRow[],
@@ -201,25 +201,6 @@ export function buildOrganisationSyncPlan(
   return { entries, newOrganisations, memberships };
 }
 
-export interface ExcelSectorInchargeRecord {
-  id: unknown;
-  masool_its?: unknown;
-  masool_name?: unknown;
-  incharge_its_id?: unknown;
-}
-
-export interface ExcelSubSectorInchargeRecord {
-  id: unknown;
-  musaid_its?: unknown;
-  musaid_name?: unknown;
-  incharge_its_id?: unknown;
-}
-
-export interface ExcelInchargeUpdate {
-  id: unknown;
-  patch: Record<string, unknown>;
-}
-
 /** Build sector update payloads, preserving existing app-side Masool assignments. */
 export function buildSectorInchargeUpdates(
   assignments: Readonly<Record<string, ExcelInchargeAssignment>>,
@@ -276,29 +257,6 @@ export function buildSubSectorInchargeUpdates(
   });
 }
 
-export interface ExcelSectorRecordForCreation {
-  id: unknown;
-  name: unknown;
-}
-
-export interface ExcelSubSectorRecordForCreation {
-  id: unknown;
-  name: unknown;
-  sector_id: unknown;
-}
-
-export interface ExcelSectorCreationPlan {
-  sectorIdByName: Record<string, number>;
-  newSectorNames: string[];
-  newSectors: Array<{
-    name: string;
-    masool_its: null;
-    masool_name: null;
-    masool_phone: string;
-    incharge_its_id: null;
-  }>;
-}
-
 /** Plan missing sector inserts while preserving the writer's sorted key order. */
 export function buildSectorCreationPlan(
   sectorNames: Readonly<Record<string, true>>,
@@ -319,19 +277,6 @@ export function buildSectorCreationPlan(
     incharge_its_id: null,
   }));
   return { sectorIdByName, newSectorNames, newSectors };
-}
-
-export interface ExcelSubSectorCreationPlan {
-  subSectorIdByKey: Record<string, number>;
-  newSubKeys: string[];
-  newSubSectors: Array<{
-    sector_id: number | undefined;
-    name: string;
-    musaid_its: null;
-    musaid_name: null;
-    musaid_phone: string;
-    incharge_its_id: null;
-  }>;
 }
 
 /** Plan missing sub-sector inserts without changing key construction or sort order. */
