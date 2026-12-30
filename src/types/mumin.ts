@@ -62,3 +62,17 @@ export interface MuminFullRecord extends Omit<MuminListRow, "source_data"> {
 export function normalizeIts(value: ItsNumber | ItsId | null | undefined): string {
   return value === null || value === undefined ? "" : String(value).trim();
 }
+
+/** Mumin fields inspected by the A4 profile data-quality warning helper. */
+export interface MuminA4WarningRecord {
+  its_number?: unknown;
+  phone?: unknown;
+  dob?: unknown;
+  age?: unknown;
+  area_sector?: unknown;
+}
+
+/** Family fields inspected by the A4 profile data-quality warning helper. */
+export interface MuminA4FamilyWarningRecord {
+  hof_its_id?: unknown;
+}
