@@ -15,6 +15,7 @@ export function downloadCsv(filename, rows) {
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 
+/** @param {import('../../types/fmb').FmbReceiptRecord} r */
 export function printReceipt(r) {
   var m = r.mumin || {};
   function block(copy) {
