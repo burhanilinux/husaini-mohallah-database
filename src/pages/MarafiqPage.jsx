@@ -14,7 +14,7 @@ const TABLES = {
 function fmt(value) { return value == null || value === "" ? "—" : String(value); }
 function date(value) { return value ? new Date(value).toLocaleDateString() : "—"; }
 
-export function MarafiqPage() {
+export default function MarafiqPage() {
   const [tab,setTab]=useState("overview");
   const [data,setData]=useState({});
   const [mumineen,setMumineen]=useState([]);
