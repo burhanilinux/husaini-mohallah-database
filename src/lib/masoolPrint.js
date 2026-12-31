@@ -39,7 +39,7 @@ export function printMasoolHofDirectory(sectors, title) {
         body += "<div class='footer'><span>Husaini Mohallah Database</span><span>Confidential community record · Not to be shared with anyone without permission from an authorised person</span><span>Printed: " + esc(new Date().toLocaleString()) + "</span></div></div>";
       });
       var doc = "<!doctype html><html><head><meta charset='utf-8'><title>" + esc(title || "Sector HOF Directory") + "</title><style>" + CSS + "</style></head><body>" + body +
-        "<script>window.onload=function(){var imgs=Array.prototype.slice.call(document.images);Promise.all(imgs.map(function(i){if(i.complete)return Promise.resolve();return new Promise(function(r){i.onload=r;i.onerror=r;});})).then(function(){setTimeout(function(){window.print();},250);});};<\\/script></body></html>";
+        "<script>window.onload=function(){var imgs=Array.prototype.slice.call(document.images);Promise.all(imgs.map(function(i){if(i.complete)return Promise.resolve();return new Promise(function(r){i.onload=r;i.onerror=r;});})).then(function(){setTimeout(function(){window.print();},250);});};<\/script></body></html>";
       printHtml(title || "Sector HOF Directory", doc);
     })
     .catch(function () {
