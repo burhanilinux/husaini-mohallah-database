@@ -67,9 +67,9 @@ export default function MarafiqPage() {
 
   const canEdit = app.canEdit;
   const unlinkedMumineen = mumineen.filter(m=>!marafiqMuminIds.includes(String(m.id)));
-  function printMarafiq() {
+  function printMarafiq(target) {
     const done=()=>{document.body.removeAttribute("data-print");window.removeEventListener("afterprint",done);};
-    document.body.setAttribute("data-print","marafiq");
+    document.body.setAttribute("data-print","marafiq-"+(target||"table"));
     window.addEventListener("afterprint",done);
     window.print();
     window.setTimeout(done,1500);
@@ -156,9 +156,9 @@ export default function MarafiqPage() {
         <div><strong>Activity history</strong><div style={{color:"#9ca3af"}}>{total("activity")} imported; some source events have no Mumin reference.</div></div>
       </div>
     </div>}
-    {selectedMumin&&tab==="mumineen"&&<div className="card marafiq-print-area" style={{padding:20,marginTop:16}}>
+    {selectedMumin&&tab==="mumineen"&&<div className="card marafiq-profile-print-area" style={{padding:20,marginTop:16}}>
       <div className="marafiq-print-heading"><h2>Mumin Profile — {selectedMumin.name}</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
-      <div className="marafiq-actions no-print"><button className="btn btn-ghost btn-sm" onClick={printMarafiq}>Print Mumin Profile</button></div>
+      <div className="marafiq-actions no-print"><button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("profile")}>Print Mumin Profile</button></div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:16}}>
         <div style={{display:"flex",alignItems:"center",gap:14}}>
           {selectedPhotoUrl&&<img src={selectedPhotoUrl} alt="" style={{width:76,height:76,objectFit:"cover",borderRadius:12}} />}
@@ -190,9 +190,9 @@ export default function MarafiqPage() {
         </div>}
       <div style={{marginTop:12,fontSize:11,color:"#9ca3af"}}>Profile information is read-only and sourced from Husaini Mumin Data. Attached files are opened securely from the private Marafiq storage bucket.</div>
     </div>}
-    {tab==="mumineen"&&<div className="card marafiq-print-area" style={{padding:16}}>
+    {tab==="mumineen"&&<div className="card marafiq-list-print-area" style={{padding:16}}>
       <div className="marafiq-print-heading"><h2>Marafiq Mumineen</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
-      {canEdit&&<div className="marafiq-actions no-print"><button className="btn btn-primary btn-sm" onClick={()=>app.openModal("mumin","add")}>+ Add New Mumin</button><button className="btn btn-ghost btn-sm" onClick={()=>setShowLinkMumin(v=>!v)}>Link Existing Mumin</button><button className="btn btn-ghost btn-sm" onClick={printMarafiq}>Print Mumineen</button></div>}
+      {canEdit&&<div className="marafiq-actions no-print"><button className="btn btn-primary btn-sm" onClick={()=>app.openModal("mumin","add")}>+ Add New Mumin</button><span className="marafiq-hint">After saving, use “Link Existing Mumin” to add the new profile to this module.</span><button className="btn btn-ghost btn-sm" onClick={()=>setShowLinkMumin(v=>!v)}>Link Existing Mumin</button><button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("list")}>Print Mumineen</button></div>}
       {showLinkMumin&&<div className="marafiq-entry-panel no-print"><label>Choose an existing Husaini Mumin</label><select value={linkMuminId} onChange={e=>setLinkMuminId(e.target.value)}><option value="">Select Mumin…</option>{unlinkedMumineen.map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select><button className="btn btn-primary btn-sm" disabled={savingEntry||!linkMuminId} onClick={linkMumin}>{savingEntry?"Linking…":"Link to Marafiq"}</button></div>}
       <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
         <strong style={{color:"#e2d9c9"}}>Marafiq Mumineen ({filtered.length})</strong>
@@ -217,7 +217,7 @@ export default function MarafiqPage() {
         {canEdit&&tab==="assistance"&&<button className="btn btn-primary btn-sm" onClick={()=>setShowAssistanceForm(v=>!v)}>+ Add Assistance</button>}
         {canEdit&&(tab==="sectors"||tab==="occupations")&&<button className="btn btn-primary btn-sm" onClick={()=>setShowSimpleForm(v=>!v)}>+ Add {tab==="sectors"?"Sector":"Occupation"}</button>}
         {canEdit&&tab==="files"&&<button className="btn btn-primary btn-sm" onClick={()=>setShowSimpleForm(v=>!v)}>+ Upload Attachment</button>}
-        <button className="btn btn-ghost btn-sm" onClick={printMarafiq}>Print {tab}</button>
+        <button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("table")}>Print {tab}</button>
       </div>
       {showAssistanceForm&&tab==="assistance"&&<form className="marafiq-entry-panel no-print" onSubmit={saveAssistance}><label>Mumin<select required value={assistanceForm.mumin_id} onChange={e=>setAssistanceForm(f=>({...f,mumin_id:e.target.value}))}><option value="">Select Mumin…</option>{muminRows.map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select></label><label>Assistance Type<input required value={assistanceForm.assistance_type} onChange={e=>setAssistanceForm(f=>({...f,assistance_type:e.target.value}))} placeholder="e.g. Financial Assistance"/></label><label>Year<input type="number" required value={assistanceForm.year} onChange={e=>setAssistanceForm(f=>({...f,year:e.target.value}))}/></label><label>Amount<input type="number" min="0" step="0.01" value={assistanceForm.amount} onChange={e=>setAssistanceForm(f=>({...f,amount:e.target.value}))}/></label><label className="marafiq-wide">Notes<textarea value={assistanceForm.notes} onChange={e=>setAssistanceForm(f=>({...f,notes:e.target.value}))}/></label><button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Saving…":"Save Assistance"}</button></form>}
       {showSimpleForm&&(tab==="sectors"||tab==="occupations")&&<form className="marafiq-entry-panel no-print" onSubmit={saveSimple}><label>{tab==="sectors"?"Sector Name":"Occupation Name"}<input required value={simpleForm.name} onChange={e=>setSimpleForm(f=>({...f,name:e.target.value}))}/></label>{tab==="sectors"&&<label>Masool<input value={simpleForm.masool} onChange={e=>setSimpleForm(f=>({...f,masool:e.target.value}))}/></label>}<button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Saving…":"Save"}</button></form>}
