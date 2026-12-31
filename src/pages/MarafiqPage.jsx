@@ -5,6 +5,7 @@ import { getMarafiqFileUrl, downloadMarafiqFile, uploadMarafiqFile } from "../li
 import "./MarafiqPage.css";
 import { usePhotoUrl } from "../lib/usePhotoUrl.js";
 import { getExtendedProfile } from "../lib/muminProfile.ts";
+import { printHtml } from "../lib/printFrame.js";
 
 const TABS = [
   ["overview","Overview"],["mumineen","Mumineen"],["assistance","Assistance"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
@@ -77,11 +78,37 @@ export default function MarafiqPage() {
   const linkMuminOptions = unlinkedMumineen.filter(m=>[m.name,m.its_number,m.its_id,m.sabil_no].some(v=>String(v||"").toLowerCase().includes(linkMuminSearch.toLowerCase())));
   const assistanceMuminOptions = muminRows.filter(m=>[m.name,m.its_number,m.its_id,m.sabil_no].some(v=>String(v||"").toLowerCase().includes(assistanceMuminSearch.toLowerCase())));
   function printMarafiq(target) {
-    const done=()=>{document.body.removeAttribute("data-print");window.removeEventListener("afterprint",done);};
-    document.body.setAttribute("data-print","marafiq-"+(target||"table"));
-    window.addEventListener("afterprint",done);
-    window.print();
-    window.setTimeout(done,1500);
+    const escPrint=(value)=>String(value==null||value===""?"—":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    const printedAt=new Date().toLocaleString();
+    let title="",subtitle="",columns=[],records=[],groupFor=null;
+    if(target==="list"){
+      title="Marafiq Mumineen";
+      subtitle="Mumin Directory";
+      records=filtered.slice();
+      columns=[["name","Mumin Name",m=>m.name],["its","ITS No.",m=>m.its_number||m.its_id],["sabil","Sabil No.",m=>m.sabil_no],["phone","Phone",m=>m.phone],["sector","Sector",m=>m.area_sector],["status","Status",m=>m.status],["files","Files",m=>(data.files||[]).filter(file=>String(file.mumin_id)===String(m.id)).length]];
+      groupFor=m=>String(m.area_sector||"").trim()||"No Sector Assigned";
+    }else if(tab==="assistance"){
+      title="Marafiq Assistance";
+      subtitle="Assistance Register";
+      records=displayedRows.slice();
+      columns=[["mumin","Mumin Name",r=>linked(r.mumin_id)?.name||r.source_full_name||"Unlinked"],["its","ITS No.",r=>r.its_no],["sabil","Sabil No.",r=>r.sabil_no],["type","Assistance Category",r=>r.assistance_type],["item","Item / Support",r=>assistanceItem(r)],["hijri","Hijri Year",r=>r.hijri_year?r.hijri_year+" AH":"Not recorded"],["amount","Amount",r=>r.amount==null?"—":Number(r.amount).toLocaleString()],["notes","Notes",r=>r.notes&&r.notes!==r.assistance_item?r.notes:"—"],["date","Date",r=>date(r.source_created_at)]];
+      groupFor=r=>String(r.assistance_type||"Other").trim()||"Other";
+    }else{
+      title="Marafiq "+tab.charAt(0).toUpperCase()+tab.slice(1);
+      subtitle=title+" Register";
+      records=displayedRows.slice();
+      columns=tab==="sectors"?[["name","Sector",r=>r.name],["masool","Masool",r=>r.masool],["date","Created",r=>date(r.source_created_at)]]:tab==="occupations"?[["name","Occupation",r=>r.name],["date","Created",r=>date(r.source_created_at)]]:tab==="files"?[["file","File",r=>r.file_name],["category","Category",r=>r.category],["type","File Type",r=>r.file_type],["size","Size",r=>r.file_size?Math.round(r.file_size/1024)+" KB":"—"]]:[["action","Action",r=>r.action],["by","Performed By",r=>r.performed_by],["date","Date",r=>date(r.source_created_at)]];
+    }
+    if(!records.length){window.alert("No records to print.");return;}
+    const groups={};
+    records.forEach((record)=>{const key=groupFor?groupFor(record):"All Records";(groups[key]=groups[key]||[]).push(record);});
+    const groupNames=Object.keys(groups).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+    const head="<th>#</th>"+columns.map(c=>"<th>"+escPrint(c[1])+"</th>").join("");
+    const sections=groupNames.map((group)=>"<section class='sec'><div class='sec-h'><strong>"+escPrint(group)+"</strong><span>"+groups[group].length+" record"+(groups[group].length===1?"":"s")+"</span></div><table><thead><tr>"+head+"</tr></thead><tbody>"+groups[group].map((record,index)=>"<tr><td class='sr'>"+(index+1)+"</td>"+columns.map(c=>"<td>"+escPrint(c[2](record))+"</td>").join("")+"</tr>").join("")+"</tbody></table></section>").join("");
+    const filterMeta=target==="list"?(search.trim()?"Search: "+search.trim():"All linked Mumineen"):("Records: "+records.length+(assistanceFilters.hijriYear?" · Hijri year: "+(assistanceFilters.hijriYear==="__unset"?"Not recorded":assistanceFilters.hijriYear+" AH"):"")+(assistanceFilters.category?" · Category: "+assistanceFilters.category.toUpperCase():""));
+    const css="@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}h1{font-size:19px;margin:0 0 3px}.sub{font-size:11px;color:#555;margin:0 0 8px}.meta{display:flex;justify-content:space-between;gap:12px;border-top:2px solid #b08a2e;border-bottom:1px solid #bbb;padding:7px 0;margin-bottom:10px;font-size:10px;color:#333}.sec{margin:0 0 10px}.sec-h{break-after:avoid;page-break-after:avoid;display:flex;justify-content:space-between;gap:12px;background:#f4f0e7;border:1px solid #b08a2e;border-left:4px solid #b08a2e;padding:6px 8px;margin:0 0 4px;font-size:11px}table{width:100%;border-collapse:collapse;table-layout:auto;font-size:9px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #aaa;padding:4px 5px;text-align:left;vertical-align:top;word-break:break-word}th{background:#eee;font-weight:700}td.sr{color:#666;text-align:right;width:7mm}.foot{margin-top:9px;padding-top:5px;border-top:1px solid #bbb;font-size:9px;color:#666;display:flex;justify-content:space-between}@media screen{body{padding:16px}}";
+    const html="<!doctype html><html><head><meta charset='utf-8'><title>"+escPrint(title)+"</title><style>"+css+"</style></head><body><header><h1>Husaini Mohallah Database</h1><p class='sub'>"+escPrint(subtitle)+"</p></header><div class='meta'><span>"+escPrint(filterMeta)+" · "+records.length+" records</span><span>Printed: "+escPrint(printedAt)+"</span></div>"+sections+"<footer class='foot'><span>Marafiq Module · "+escPrint(title)+"</span><span>"+records.length+" records</span></footer></body></html>";
+    printHtml(title,html);
   }
   async function linkMumin() {
     if(!linkMuminId) return;
@@ -218,7 +245,7 @@ export default function MarafiqPage() {
     </div>}
     {tab==="mumineen"&&<div className="card marafiq-list-print-area" style={{padding:16}}>
       <div className="marafiq-print-heading"><h2>Marafiq Mumineen</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
-      {canEdit&&<div className="marafiq-actions no-print"><button className="btn btn-primary btn-sm" onClick={()=>app.openModal("mumin","add")}>+ Add New Mumin</button><span className="marafiq-hint">After saving, click Refresh, then use “Link Existing Mumin” to add the new profile to this module.</span><button className="btn btn-ghost btn-sm" onClick={()=>setShowLinkMumin(v=>!v)}>Link Existing Mumin</button><button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("list")}>Print Mumineen</button></div>}
+      {canEdit&&<div className="marafiq-actions no-print"><button className="btn btn-primary btn-sm" onClick={()=>app.openModal("mumin","add")}>+ Add New Mumin</button><span className="marafiq-hint">After saving, click Refresh, then use “Link Existing Mumin” to add the new profile to this module.</span><button className="btn btn-ghost btn-sm" onClick={()=>setShowLinkMumin(v=>!v)}>Link Existing Mumin</button></div>}<div className="marafiq-actions no-print"><button className="btn btn-gold btn-sm" onClick={()=>printMarafiq("list")}>Print Mumineen</button></div>
       {showLinkMumin&&<div className="marafiq-entry-panel no-print"><label>Search Mumin to link<input value={linkMuminSearch} onChange={e=>setLinkMuminSearch(e.target.value)} placeholder="Search name, ITS or Sabil number…"/></label><label>Matching Mumineen<select value={linkMuminId} onChange={e=>setLinkMuminId(e.target.value)}><option value="">Choose Mumin to link…</option>{linkMuminOptions.map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select></label><button className="btn btn-primary btn-sm" disabled={savingEntry||!linkMuminId} onClick={linkMumin}>{savingEntry?"Linking…":"Link to Marafiq"}</button></div>}
       <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
         <strong style={{color:"#e2d9c9"}}>Marafiq Mumineen ({filtered.length})</strong>
