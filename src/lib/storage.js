@@ -17,6 +17,7 @@ function persistCache() { try { var saved = {}; cache.forEach(function (v, p) { 
 var queue = new Map();   // path -> [resolve, ...]
 var timer = null;
 
+/** @returns {Promise<void>} */
 async function flush() {
   timer = null;
   var batch = queue;
