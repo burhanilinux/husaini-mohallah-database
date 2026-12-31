@@ -10,6 +10,7 @@ import "../printFrame.css";
 var overlayEl = null, keyHandler = null, pageStyleEl = null;
 
 
+/** @returns {boolean} */
 function isDesktopPointer() {
   try { return window.matchMedia("(hover: hover) and (pointer: fine)").matches; } catch (_e) { return false; }
 }
@@ -17,6 +18,7 @@ function isDesktopPointer() {
 // Split a full HTML document string into: @page rules (must live at document level),
 // stylesheet text rewritten for a shadow root (html/body -> :host), and body markup.
 
+/** @returns {void} */
 export function closePrintFrame() {
   if (overlayEl && overlayEl.parentNode) overlayEl.parentNode.removeChild(overlayEl);
   overlayEl = null;
@@ -29,6 +31,7 @@ export function closePrintFrame() {
 
 // iOS standalone PWAs do not reliably expose the native print sheet from
 // window.print(). Open the same report as a normal Safari document instead.
+/** @returns {boolean} */
 function isIOSStandalone() {
   var ua = navigator.userAgent || "";
   var ios = /iPad|iPhone|iPod/.test(ua) ||
@@ -38,6 +41,7 @@ function isIOSStandalone() {
   return ios && standalone;
 }
 
+/** @returns {void} */
 function openIOSPrintDocument() {
   if (!overlayEl || !overlayEl.__printHtml) {
     alert("The print document is no longer available. Close this preview and try again.");
@@ -63,6 +67,7 @@ function openIOSPrintDocument() {
   setTimeout(function () { URL.revokeObjectURL(url); }, 10 * 60 * 1000);
 }
 
+/** @returns {void} */
 function printNow() {
   if (isIOSStandalone()) {
     openIOSPrintDocument();
