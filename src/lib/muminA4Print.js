@@ -4,6 +4,7 @@ import { printHtml } from "./printFrame.js";
 import { esc, FULL_PROFILE_SECTIONS, manualFallbackValue } from "./muminA4PrintHelpers.ts";
 import { getMuminA4DataQualityWarnings } from "./muminA4DataQuality.ts";
 
+/** @param {string} title @param {string} html @param {Window | null | undefined} [_targetWindow] @returns {void} */
 function openA4(title, html, _targetWindow) {
   var css = [
     "@page{size:A4;margin:12mm}",
