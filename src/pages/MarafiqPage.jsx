@@ -180,7 +180,7 @@ export default function MarafiqPage() {
     </div>}
     {selectedMumin&&tab==="mumineen"&&<div className="card marafiq-profile-print-area" style={{padding:20,marginTop:16}}>
       <div className="marafiq-print-heading"><h2>Mumin Profile — {selectedMumin.name}</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
-      <div className="marafiq-actions no-print"><button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("profile")}>Print Mumin Profile</button>{app.isAdmin&&<button className="btn btn-danger btn-sm" disabled={savingEntry} onClick={()=>removeMuminFromMarafiq(selectedMumin)}>{savingEntry?"Please wait…":"Remove from Marafiq"}</button>}</div>
+      <div className="marafiq-actions no-print"><button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("profile")}>Print Mumin Profile</button>{app.isAdmin&&<button className="btn btn-ghost btn-sm" style={{color:"#fca5a5",borderColor:"rgba(248,113,113,.35)"}} disabled={savingEntry} onClick={()=>removeMuminFromMarafiq(selectedMumin)}>{savingEntry?"Please wait…":"Remove from Marafiq"}</button>}</div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:16}}>
         <div style={{display:"flex",alignItems:"center",gap:14}}>
           {selectedPhotoUrl&&<img src={selectedPhotoUrl} alt="" style={{width:76,height:76,objectFit:"cover",borderRadius:12}} />}
