@@ -12,6 +12,7 @@ var TTL_SECONDS = 900;
 var STORAGE_CACHE_KEY = "hm_photo_url_cache";
 var cache = new Map();   // path -> { url, exp }
 try { var saved = JSON.parse(localStorage.getItem(STORAGE_CACHE_KEY) || "{}"); Object.keys(saved).forEach(function (p) { if (saved[p] && saved[p].url && saved[p].exp > Date.now()) cache.set(p, saved[p]); }); } catch (_e) {}
+/** @returns {void} */
 function persistCache() { try { var saved = {}; cache.forEach(function (v, p) { if (v.exp > Date.now()) saved[p] = v; }); localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(saved)); } catch (_e) {} }
 var queue = new Map();   // path -> [resolve, ...]
 var timer = null;
