@@ -18,7 +18,7 @@ export async function getUserRole(user) {
     return { role: normalizeRole(row ? row.role : "viewer"), allowedModules: row && Array.isArray(row.allowed_modules) ? row.allowed_modules : [] };
   } catch (_e) {
     // Fail closed if the application-role lookup cannot be completed.
-    return "viewer";
+    return { role: "viewer", allowedModules: [] };
   }
 }
 
