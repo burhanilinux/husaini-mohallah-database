@@ -45,6 +45,7 @@ async function flush() {
 
 // Resolves to a displayable URL, or null when signing failed.
 // Signed URLs are bearer links: discard both memory and persisted cache on sign-out.
+/** @returns {void} */
 export function clearPhotoUrlCache() {
   if (timer) { clearTimeout(timer); timer = null; }
   queue.forEach(function (callbacks) { callbacks.forEach(function (done) { done(null); }); });
