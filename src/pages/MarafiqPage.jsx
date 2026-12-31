@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useState } from "react";
+import { sbGet } from "../lib/supabase.js";
+
+const TABS = [
+  ["overview","Overview"],["assistance","Assistance"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
+];
+const TABLES = {
+  assistance: ["marafiq_assistance_records","id,its_no,source_full_name,sabil_no,assistance_type,year,amount,notes,source_created_at,mumin_id"],
+  sectors: ["marafiq_sectors","id,name,masool,source_created_at"],
+  occupations: ["marafiq_occupations","id,name,source_created_at"],
+  files: ["marafiq_files","id,file_name,file_type,file_size,category,migration_status,migration_note,source_created_at,mumin_id"],
+  activity: ["marafiq_activity_log","id,action,details,performed_by,source_created_at,mumin_id"]
+};
+function fmt(value) { return value == null || value === "" ? "—" : String(value); }
+function date(value) { return value ? new Date(value).toLocaleDateString() : "—"; }
+
+export function MarafiqPage() {
+  const [tab,setTab]=useState("overview");
+  const [data,setData]=useState({});
+  const [mumineen,setMumineen]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [search,setSearch]=useState("");
+
+  async function load() {
+    setLoading(true); setError("");
+    try {
+      const [mumin, ...results] = await Promise.all([
+        sbGet("mumin_data","select=id,its_number,name,sabil_no,area_sector,sub_sector_id&deleted_at=is.null&order=name.asc"),
+        ...Object.values(TABLES).map(([table,cols])=>sbGet(table,"select="+cols+"&order=source_created_at.desc"))
+      ]);
+      setMumineen(mumin||[]);
+      const next={}; Object.keys(TABLES).forEach((key,i)=>next[key]=results[i]||[]);
+      setData(next);
+    } catch(e) { setError(e.message||"Unable to load Marafiq data. Check module access and try again."); }
+    finally { setLoading(false); }
+  }
+  useEffect(()=>{load();},[]);
+  const muminById=useMemo(()=>new Map(mumineen.map(m=>[String(m.id),m])),[mumineen]);
+  const linked=(id)=>muminById.get(String(id));
+  const rows=data[tab]||[];
+  const filtered=rows.filter(row=>JSON.stringify(row).toLowerCase().includes(search.toLowerCase()));
+  const total=(key)=>(data[key]||[]).length;
+
+  return <div>
+    <div className="page-hdr" style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+      <div><div className="page-title">Marafiq Module</div><div className="page-sub">Marafiq assistance and operational records · Mumin profiles are read from Husaini Mumin Data</div></div>
+      <button className="btn btn-ghost btn-sm" onClick={load}>↻ Refresh</button>
+    </div>
+    {error&&<div className="err-banner" role="alert">{error}</div>}
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:12,marginBottom:20}}>
+      {[["Mumin links",19],["Assistance",total("assistance")],["Sectors",total("sectors")],["Occupations",total("occupations")],["Files",total("files")],["Activity",total("activity")]].map(([label,value])=><div className="card" key={label} style={{padding:16}}><div style={{fontSize:11,color:"#8b929e"}}>{label}</div><div style={{fontSize:25,fontWeight:700,color:"#e2d9c9",marginTop:5}}>{loading?"…":value}</div></div>)}
+    </div>
+    <div className="card" style={{padding:12,marginBottom:16,display:"flex",gap:8,flexWrap:"wrap"}}>
+      {TABS.map(([id,label])=><button key={id} className={"btn btn-sm "+(tab===id?"btn-primary":"btn-ghost")} onClick={()=>{setTab(id);setSearch("");}}>{label}</button>)}
+    </div>
+    {tab==="overview"&&<div className="card" style={{padding:22}}>
+      <h3 style={{marginTop:0,color:"#e2d9c9"}}>Migration overview</h3>
+      <p style={{color:"#9ca3af",lineHeight:1.7}}>Husaini Mumin Data remains the single source of truth for Mumin profiles. Marafiq records reference those profiles through the linked Husaini Mumin ID. The original Umoor Marafiq Burhaniyah document area remains a separate module.</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
+        <div><strong>Assistance records</strong><div style={{color:"#9ca3af"}}>{total("assistance")} imported; 2 still need Mumin reconciliation.</div></div>
+        <div><strong>File records</strong><div style={{color:"#9ca3af"}}>{total("files")} metadata rows imported; file contents are not yet copied.</div></div>
+        <div><strong>Activity history</strong><div style={{color:"#9ca3af"}}>{total("activity")} imported; some source events have no Mumin reference.</div></div>
+      </div>
+    </div>}
+    {tab==="reconciliation"&&<div className="card" style={{padding:20}}>
+      <h3 style={{marginTop:0}}>Mumin reconciliation</h3>
+      <p style={{color:"#9ca3af"}}>Assistance records without a resolved Husaini Mumin profile are retained; no profile is created automatically.</p>
+      {(data.assistance||[]).filter(r=>!r.mumin_id).map(r=><div key={r.id} style={{padding:"10px 0",borderTop:"1px solid rgba(255,255,255,.06)"}}><strong>{fmt(r.source_full_name)}</strong><span style={{color:"#9ca3af",marginLeft:12}}>ITS {fmt(r.its_no)} · Sabil {fmt(r.sabil_no)}</span></div>)}
+      {(data.assistance||[]).every(r=>r.mumin_id)&&<div style={{color:"#34d399"}}>All assistance records are linked to a Husaini Mumin profile.</div>}
+    </div>}
+    {TABLES[tab]&&<div className="card" style={{padding:16}}>
+      <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
+        <strong style={{color:"#e2d9c9",textTransform:"capitalize"}}>{tab} ({filtered.length})</strong>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={"Search "+tab+"…"} style={{maxWidth:280}} />
+      </div>
+      {loading?<div style={{padding:24,color:"#9ca3af"}}>Loading Marafiq records…</div>:filtered.length===0?<div style={{padding:24,color:"#9ca3af"}}>No records found.</div>:
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{(tab==="assistance"?["Mumin","ITS","Sabil","Type","Year","Amount","Date"]:tab==="sectors"?["Sector","Masool","Created"]:tab==="occupations"?["Occupation","Created"]:tab==="files"?["File","Category","Type","Size","Copy status"]:["Action","Performed by","Mumin","Date"]).map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
+      <tbody>{filtered.map(row=><tr key={row.id} style={{borderBottom:"1px solid rgba(255,255,255,.05)"}}>
+        {tab==="assistance"&&<><td style={{padding:10}}>{linked(row.mumin_id)?.name||row.source_full_name||"Unlinked"}</td><td>{fmt(row.its_no)}</td><td>{fmt(row.sabil_no)}</td><td>{fmt(row.assistance_type)}</td><td>{fmt(row.year)}</td><td>{row.amount==null?"—":Number(row.amount).toLocaleString()}</td><td>{date(row.source_created_at)}</td></>}
+        {tab==="sectors"&&<><td style={{padding:10}}>{fmt(row.name)}</td><td>{fmt(row.masool)}</td><td>{date(row.source_created_at)}</td></>}
+        {tab==="occupations"&&<><td style={{padding:10}}>{fmt(row.name)}</td><td>{date(row.source_created_at)}</td></>}
+        {tab==="files"&&<><td style={{padding:10}}>{fmt(row.file_name)}</td><td>{fmt(row.category)}</td><td>{fmt(row.file_type)}</td><td>{row.file_size?Math.round(row.file_size/1024)+" KB":"—"}</td><td>{fmt(row.migration_status)}</td></>}
+        {tab==="activity"&&<><td style={{padding:10}}>{fmt(row.action)}</td><td>{fmt(row.performed_by)}</td><td>{linked(row.mumin_id)?.name||"—"}</td><td>{date(row.source_created_at)}</td></>}
+      </tr>)}</tbody></table></div>}
+    </div>}
+  </div>;
+}
