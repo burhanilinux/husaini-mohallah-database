@@ -3,7 +3,7 @@ import { sbGet } from "../lib/supabase.js";
 import { getMarafiqFileUrl, downloadMarafiqFile } from "../lib/marafiqFiles.js";
 
 const TABS = [
-  ["overview","Overview"],["assistance","Assistance"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
+  ["overview","Overview"],["mumineen","Mumineen"],["assistance","Assistance"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
 ];
 const TABLES = {
   assistance: ["marafiq_assistance_records","id,its_no,source_full_name,sabil_no,assistance_type,year,amount,notes,source_created_at,mumin_id"],
@@ -22,15 +22,19 @@ export default function MarafiqPage() {
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [search,setSearch]=useState("");
+  const [marafiqMuminIds,setMarafiqMuminIds]=useState([]);
+  const [selectedMumin,setSelectedMumin]=useState(null);
 
   async function load() {
     setLoading(true); setError("");
     try {
-      const [mumin, ...results] = await Promise.all([
-        sbGet("mumin_data","select=id,its_number,name,sabil_no,area_sector,sub_sector_id&deleted_at=is.null&order=name.asc"),
+      const [mumin, links, ...results] = await Promise.all([
+        sbGet("mumin_data","select=id,its_number,its_id,name,sabil_no,age,gender,phone,email,address,dob,status,photo_url,area_sector,sub_sector_id,family_id,spouse_its_id,ashara_mubaraka,occupation,sub_occupation,qualification,languages,hunars,marital_status,blood_group,misaq,city,vatan,nationality,whatsapp_no,housing,type_of_house,data_verification_status,photo_verification_status,quran_sanad,qadambosi_sharaf,raudat_tahera_ziyarat,karbala_ziyarat,warakatul_tarkhis,last_scanned_event,last_scanned_place,school_institute&deleted_at=is.null&order=name.asc"),
+        sbGet("marafiq_mumin_links","select=mumin_id,its_no,match_status&order=its_no.asc"),
         ...Object.values(TABLES).map(([table,cols])=>sbGet(table,"select="+cols+"&order=source_created_at.desc"))
       ]);
       setMumineen(mumin||[]);
+      setMarafiqMuminIds((links||[]).map(link=>String(link.mumin_id)));
       const next={}; Object.keys(TABLES).forEach((key,i)=>next[key]=results[i]||[]);
       setData(next);
     } catch(e) { setError(e.message||"Unable to load Marafiq data. Check module access and try again."); }
@@ -40,7 +44,10 @@ export default function MarafiqPage() {
   const muminById=useMemo(()=>new Map(mumineen.map(m=>[String(m.id),m])),[mumineen]);
   const linked=(id)=>muminById.get(String(id));
   const rows=data[tab]||[];
-  const filtered=rows.filter(row=>JSON.stringify(row).toLowerCase().includes(search.toLowerCase()));
+  const muminRows=mumineen.filter(m=>marafiqMuminIds.includes(String(m.id)));
+  const filtered=tab==="mumineen" ? muminRows.filter(m=>JSON.stringify(m).toLowerCase().includes(search.toLowerCase())) : rows.filter(row=>JSON.stringify(row).toLowerCase().includes(search.toLowerCase()));
+  const selectedFiles=selectedMumin ? (data.files||[]).filter(file=>String(file.mumin_id)===String(selectedMumin.id)) : [];
+  const selectedAssistance=selectedMumin ? (data.assistance||[]).filter(record=>String(record.mumin_id)===String(selectedMumin.id)) : [];
   const total=(key)=>(data[key]||[]).length;
 
   async function viewFile(file) {
@@ -75,6 +82,49 @@ export default function MarafiqPage() {
         <div><strong>File records</strong><div style={{color:"#9ca3af"}}>{total("files")} metadata rows are linked to copied files. All 33 storage objects were checksum-verified, including 2 standalone files without metadata rows.</div></div>
         <div><strong>Activity history</strong><div style={{color:"#9ca3af"}}>{total("activity")} imported; some source events have no Mumin reference.</div></div>
       </div>
+    </div>}
+    {tab==="mumineen"&&<div className="card" style={{padding:16}}>
+      <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
+        <strong style={{color:"#e2d9c9"}}>Marafiq Mumineen ({filtered.length})</strong>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name, ITS or Sabil…" style={{maxWidth:280}} />
+      </div>
+      {loading?<div style={{padding:24,color:"#9ca3af"}}>Loading Mumineen…</div>:filtered.length===0?<div style={{padding:24,color:"#9ca3af"}}>No linked Mumineen found.</div>:
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{["Name","ITS No.","Sabil No.","Phone","Sector","Status","Files"].map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
+      <tbody>{filtered.map(m=><tr key={m.id} onClick={()=>setSelectedMumin(m)} style={{borderBottom:"1px solid rgba(255,255,255,.05)",cursor:"pointer"}}>
+        <td style={{padding:10,color:"#e2d9c9",fontWeight:600}}>{m.name||"—"}</td><td>{fmt(m.its_number||m.its_id)}</td><td>{fmt(m.sabil_no)}</td><td>{fmt(m.phone)}</td><td>{fmt(m.area_sector)}</td><td>{fmt(m.status)}</td><td>{(data.files||[]).filter(file=>String(file.mumin_id)===String(m.id)).length}</td>
+      </tr>)}</tbody></table></div>}
+    </div>}
+    {selectedMumin&&tab==="mumineen"&&<div className="card" style={{padding:20,marginTop:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:16}}>
+        <div style={{display:"flex",alignItems:"center",gap:14}}>
+          {selectedMumin.photo_url&&<img src={selectedMumin.photo_url} alt="" style={{width:76,height:76,objectFit:"cover",borderRadius:12}} />}
+          <div><h3 style={{margin:"0 0 5px",color:"#e2d9c9"}}>{selectedMumin.name||"Mumin Profile"}</h3><div style={{color:"#9ca3af",fontSize:12}}>ITS {fmt(selectedMumin.its_number||selectedMumin.its_id)} · Sabil {fmt(selectedMumin.sabil_no)}</div></div>
+        </div>
+        <button className="btn btn-ghost btn-sm" onClick={()=>setSelectedMumin(null)}>Close profile ✕</button>
+      </div>
+      <h4 style={{color:"#e2d9c9"}}>Mumin Details</h4>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
+        {[
+          ["Age",selectedMumin.age],["Gender",selectedMumin.gender],["Date of Birth",selectedMumin.dob],["Status",selectedMumin.status],
+          ["Mobile",selectedMumin.phone],["WhatsApp",selectedMumin.whatsapp_no],["Email",selectedMumin.email],["Address",selectedMumin.address],
+          ["Sector",selectedMumin.area_sector],["City",selectedMumin.city],["Vatan",selectedMumin.vatan],["Nationality",selectedMumin.nationality],
+          ["Occupation",selectedMumin.occupation],["Sub-occupation",selectedMumin.sub_occupation],["Qualification",selectedMumin.qualification],["Languages",selectedMumin.languages],
+          ["Hunars",selectedMumin.hunars],["Marital Status",selectedMumin.marital_status],["Blood Group",selectedMumin.blood_group],["Misaq",selectedMumin.misaq],
+          ["Ashara Mubaraka",selectedMumin.ashara_mubaraka],["Housing",selectedMumin.housing],["Type of House",selectedMumin.type_of_house],["School / Institute",selectedMumin.school_institute]
+        ].map(([label,value])=><div key={label} style={{padding:"9px 11px",background:"rgba(255,255,255,.035)",borderRadius:8}}><div style={{fontSize:11,color:"#9ca3af",marginBottom:4}}>{label}</div><div style={{fontSize:13,color:"#e5e7eb",overflowWrap:"anywhere"}}>{fmt(value)}</div></div>)}
+      </div>
+      <h4 style={{color:"#e2d9c9",marginTop:22}}>Marafiq Assistance History ({selectedAssistance.length})</h4>
+      {selectedAssistance.length===0?<div style={{color:"#9ca3af",fontSize:13}}>No assistance records for this Mumin.</div>:
+        <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse"}}><thead><tr>{["Type","Year","Amount","Notes","Date"].map(h=><th key={h} style={{textAlign:"left",padding:9,color:"#9ca3af"}}>{h}</th>)}</tr></thead><tbody>{selectedAssistance.map(record=><tr key={record.id}><td style={{padding:9}}>{fmt(record.assistance_type)}</td><td>{fmt(record.year)}</td><td>{record.amount==null?"—":Number(record.amount).toLocaleString()}</td><td>{fmt(record.notes)}</td><td>{date(record.source_created_at)}</td></tr>)}</tbody></table></div>}
+      <h4 style={{color:"#e2d9c9",marginTop:22}}>Attached Files ({selectedFiles.length})</h4>
+      {selectedFiles.length===0?<div style={{color:"#9ca3af",fontSize:13}}>No files attached to this Mumin.</div>:
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
+          {selectedFiles.map(file=><div key={file.id} style={{padding:12,border:"1px solid rgba(255,255,255,.09)",borderRadius:10,display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}>
+            <div style={{minWidth:0}}><div style={{fontSize:13,color:"#e5e7eb",overflowWrap:"anywhere"}}>{fmt(file.file_name)}</div><div style={{fontSize:11,color:"#9ca3af",marginTop:4}}>{fmt(file.category)} · {file.file_size?Math.round(file.file_size/1024)+" KB":"—"}</div></div>
+            <div style={{display:"flex",gap:6,flexShrink:0}}><button className="btn btn-ghost btn-sm" onClick={()=>viewFile(file)}>View</button><button className="btn btn-ghost btn-sm" onClick={()=>downloadFile(file)}>↓</button></div>
+          </div>)}
+        </div>}
+      <div style={{marginTop:12,fontSize:11,color:"#9ca3af"}}>Profile information is read-only and sourced from Husaini Mumin Data. Attached files are opened securely from the private Marafiq storage bucket.</div>
     </div>}
     {tab==="reconciliation"&&<div className="card" style={{padding:20}}>
       <h3 style={{marginTop:0}}>Mumin reconciliation</h3>
