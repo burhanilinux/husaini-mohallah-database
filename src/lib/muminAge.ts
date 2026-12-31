@@ -1,10 +1,6 @@
-export interface MuminAgeRecord {
-  dob?: string | null;
-  age?: number | string | null;
-  its_id?: string | number | null;
-  its_number?: string | number | null;
-  source_data?: Record<string, unknown> | null;
-}
+import type { MuminAgeRecord } from "../types/mumin";
+
+export type { MuminAgeRecord } from "../types/mumin";
 
 export function calcAge(dob: string | null | undefined): number | null {
   if (!dob) return null;
