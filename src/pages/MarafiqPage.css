@@ -22,6 +22,7 @@
   body[data-print^="marafiq-"] .marafiq-print-heading{display:block!important;margin:0 0 12px;padding:0 0 8px;border-bottom:1px solid #999;color:#111!important}
   body[data-print^="marafiq-"] .marafiq-print-heading h2{margin:0 0 4px;font-size:18pt;color:#111!important}
   body[data-print^="marafiq-"] .marafiq-print-heading p{margin:0;font-size:9pt;color:#555!important}
+  body[data-print^="marafiq-"] input.no-print,
   body[data-print^="marafiq-"] .marafiq-entry-panel,
   body[data-print^="marafiq-"] .marafiq-actions,
   body[data-print^="marafiq-"] .no-print{display:none!important}
