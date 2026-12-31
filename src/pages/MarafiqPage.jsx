@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAppContext } from "../context/AppContext.jsx";
-import { sbGet, sbInsert } from "../lib/supabase.js";
+import { sbGet, sbInsert, sbDeleteWhere } from "../lib/supabase.js";
 import { getMarafiqFileUrl, downloadMarafiqFile, uploadMarafiqFile } from "../lib/marafiqFiles.js";
 import "./MarafiqPage.css";
 import { usePhotoUrl } from "../lib/usePhotoUrl.js";
@@ -90,6 +90,23 @@ export default function MarafiqPage() {
     } catch(e){setError(e.message||"Could not link Mumin.");}
     finally{setSavingEntry(false);}
   }
+  async function removeMuminFromMarafiq(m) {
+    if (!m || !app.isAdmin) return;
+    const its = String(m.its_number || m.its_id || "");
+    const confirmed = window.confirm("Remove " + (m.name || "this Mumin") + (its ? " (ITS " + its + ")" : "") + " from Marafiq?\n\nThis only removes the Marafiq link. The Husaini Mumin profile, assistance records, and attached files will not be deleted.");
+    if (!confirmed) return;
+    setSavingEntry(true);
+    try {
+      await sbDeleteWhere("marafiq_mumin_links", "mumin_id=eq." + encodeURIComponent(m.id));
+      setSelectedMumin(null);
+      await load();
+      setError("");
+    } catch (e) {
+      setError(e.message || "Could not remove the Mumin from Marafiq.");
+    } finally {
+      setSavingEntry(false);
+    }
+  }
   async function saveAssistance(e) {
     e.preventDefault();
     const m=muminById.get(String(assistanceForm.mumin_id));
@@ -163,7 +180,7 @@ export default function MarafiqPage() {
     </div>}
     {selectedMumin&&tab==="mumineen"&&<div className="card marafiq-profile-print-area" style={{padding:20,marginTop:16}}>
       <div className="marafiq-print-heading"><h2>Mumin Profile — {selectedMumin.name}</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
-      <div className="marafiq-actions no-print"><button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("profile")}>Print Mumin Profile</button></div>
+      <div className="marafiq-actions no-print"><button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("profile")}>Print Mumin Profile</button>{app.isAdmin&&<button className="btn btn-ghost btn-sm" style={{color:"#fca5a5",borderColor:"rgba(248,113,113,.35)"}} disabled={savingEntry} onClick={()=>removeMuminFromMarafiq(selectedMumin)}>{savingEntry?"Please wait…":"Remove from Marafiq"}</button>}</div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:16}}>
         <div style={{display:"flex",alignItems:"center",gap:14}}>
           {selectedPhotoUrl&&<img src={selectedPhotoUrl} alt="" style={{width:76,height:76,objectFit:"cover",borderRadius:12}} />}
