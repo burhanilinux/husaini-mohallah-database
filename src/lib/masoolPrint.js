@@ -11,6 +11,7 @@ import { collectMasoolPrintPhotoUrls } from "./masoolPrintPhotoHelpers.ts";
 // When hideMasool is true (single Musaid print) the Masool block and the
 // "directly under Masool" table are omitted.
 // Must be called directly from a click handler (opens the window synchronously).
+/** @returns {void} */
 export function printMasoolHofDirectory(sectors, title) {
   var keys = collectMasoolPrintPhotoUrls(sectors);
 
