@@ -18,6 +18,7 @@ const TABLES = {
 };
 function fmt(value) { return value == null || value === "" ? "—" : String(value); }
 function date(value) { return value ? new Date(value).toLocaleDateString() : "—"; }
+function assistanceItem(row) { const value=row?.assistance_item||row?.notes; return value ? String(value).replace(/^Enayat\\s*\\/\\s*Item Support:\\s*/i,"") : "—"; }
 
 export default function MarafiqPage() {
   const [tab,setTab]=useState("overview");
@@ -183,7 +184,7 @@ export default function MarafiqPage() {
       </div>
       <h4 style={{color:"#e2d9c9",marginTop:22}}>Marafiq Assistance History ({selectedAssistance.length})</h4>
       {selectedAssistance.length===0?<div style={{color:"#9ca3af",fontSize:13}}>No assistance records for this Mumin.</div>:
-        <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse"}}><thead><tr>{["Type","Item / Support","Year","Amount","Notes","Date"].map(h=><th key={h} style={{textAlign:"left",padding:9,color:"#9ca3af"}}>{h}</th>)}</tr></thead><tbody>{selectedAssistance.map(record=><tr key={record.id}><td style={{padding:9}}>{fmt(record.assistance_type)}</td><td>{fmt(record.assistance_item||record.notes)}</td><td>{fmt(record.year)}</td><td>{record.amount==null?"—":Number(record.amount).toLocaleString()}</td><td>{fmt(record.notes)}</td><td>{date(record.source_created_at)}</td></tr>)}</tbody></table></div>}
+        <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse"}}><thead><tr>{["Type","Item / Support","Year","Amount","Notes","Date"].map(h=><th key={h} style={{textAlign:"left",padding:9,color:"#9ca3af"}}>{h}</th>)}</tr></thead><tbody>{selectedAssistance.map(record=><tr key={record.id}><td style={{padding:9}}>{fmt(record.assistance_type)}</td><td>{assistanceItem(record)}</td><td>{fmt(record.year)}</td><td>{record.amount==null?"—":Number(record.amount).toLocaleString()}</td><td>{record.notes&&record.notes!==record.assistance_item?fmt(record.notes):"—"}</td><td>{date(record.source_created_at)}</td></tr>)}</tbody></table></div>}
       <h4 style={{color:"#e2d9c9",marginTop:22}}>Attached Files ({selectedFiles.length})</h4>
       {selectedFiles.length===0?<div style={{color:"#9ca3af",fontSize:13}}>No files attached to this Mumin.</div>:
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
@@ -233,7 +234,7 @@ export default function MarafiqPage() {
       {loading?<div style={{padding:24,color:"#9ca3af"}}>Loading Marafiq records…</div>:filtered.length===0?<div style={{padding:24,color:"#9ca3af"}}>No records found.</div>:
       <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{(tab==="assistance"?["Mumin","ITS","Sabil","Type","Item / Support","Year","Amount","Notes","Date"]:tab==="sectors"?["Sector","Masool","Created"]:tab==="occupations"?["Occupation","Created"]:tab==="files"?["File","Category","Type","Size","Copy status","Actions"]:["Action","Performed by","Mumin","Date"]).map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
       <tbody>{filtered.map(row=><tr key={row.id} style={{borderBottom:"1px solid rgba(255,255,255,.05)"}}>
-        {tab==="assistance"&&<><td style={{padding:10}}>{linked(row.mumin_id)?.name||row.source_full_name||"Unlinked"}</td><td>{fmt(row.its_no)}</td><td>{fmt(row.sabil_no)}</td><td>{fmt(row.assistance_type)}</td><td>{fmt(row.assistance_item||row.notes)}</td><td>{fmt(row.year)}</td><td>{row.amount==null?"—":Number(row.amount).toLocaleString()}</td><td>{fmt(row.notes)}</td><td>{date(row.source_created_at)}</td></>}
+        {tab==="assistance"&&<><td style={{padding:10}}>{linked(row.mumin_id)?.name||row.source_full_name||"Unlinked"}</td><td>{fmt(row.its_no)}</td><td>{fmt(row.sabil_no)}</td><td>{fmt(row.assistance_type)}</td><td>{assistanceItem(row)}</td><td>{fmt(row.year)}</td><td>{row.amount==null?"—":Number(row.amount).toLocaleString()}</td><td>{row.notes&&row.notes!==row.assistance_item?fmt(row.notes):"—"}</td><td>{date(row.source_created_at)}</td></>}
         {tab==="sectors"&&<><td style={{padding:10}}>{fmt(row.name)}</td><td>{fmt(row.masool)}</td><td>{date(row.source_created_at)}</td></>}
         {tab==="occupations"&&<><td style={{padding:10}}>{fmt(row.name)}</td><td>{date(row.source_created_at)}</td></>}
         {tab==="files"&&<><td style={{padding:10}}>{fmt(row.file_name)}</td><td>{fmt(row.category)}</td><td>{fmt(row.file_type)}</td><td>{row.file_size?Math.round(row.file_size/1024)+" KB":"—"}</td><td>{fmt(row.migration_status)}</td><td style={{whiteSpace:"nowrap"}}>{row.storage_path ? <><button className="btn btn-ghost btn-sm" onClick={()=>viewFile(row)}>View</button> <button className="btn btn-ghost btn-sm" onClick={()=>downloadFile(row)}>Download</button></> : <span style={{color:"#9ca3af"}}>No stored file</span>}</td></>}
