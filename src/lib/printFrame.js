@@ -72,6 +72,7 @@ function printNow() {
   catch (_e) { alert("Printing isn't available here. Open this report in Safari and use Share → Print."); }
 }
 
+/** @param {string | undefined} title @param {string} html @param {{ manual?: boolean } | undefined} [options] */
 export function printHtml(title, html, options) {
   closePrintFrame();
   var opts = options || {};
@@ -123,6 +124,7 @@ import { PRINT_ELEMENTS_CSS } from "./printFrameStyles.ts";
 
 
 // Print the HTML of existing page elements (used by in-app report tables).
+/** @param {Element | Element[] | null | undefined} nodes @param {string | undefined} title */
 export function printElements(nodes, title) {
   var list = (Array.isArray(nodes) ? nodes : [nodes]).filter(Boolean);
   if (!list.length) { alert("Nothing to print."); return; }
