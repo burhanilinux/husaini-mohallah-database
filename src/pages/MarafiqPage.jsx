@@ -211,7 +211,7 @@ export default function MarafiqPage() {
       {(data.assistance||[]).filter(r=>!r.mumin_id).map(r=><div key={r.id} style={{padding:"10px 0",borderTop:"1px solid rgba(255,255,255,.06)"}}><strong>{fmt(r.source_full_name)}</strong><span style={{color:"#9ca3af",marginLeft:12}}>ITS {fmt(r.its_no)} · Sabil {fmt(r.sabil_no)}</span></div>)}
       {(data.assistance||[]).every(r=>r.mumin_id)&&<div style={{color:"#34d399"}}>All assistance records are linked to a Husaini Mumin profile.</div>}
     </div>}
-    {TABLES[tab]&&<div className="card marafiq-print-area" style={{padding:16}}>
+    {TABLES[tab]&&<div className="card marafiq-table-print-area" style={{padding:16}}>
       <div className="marafiq-print-heading"><h2>Marafiq {tab.charAt(0).toUpperCase()+tab.slice(1)}</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
       <div className="marafiq-actions no-print">
         {canEdit&&tab==="assistance"&&<button className="btn btn-primary btn-sm" onClick={()=>setShowAssistanceForm(v=>!v)}>+ Add Assistance</button>}
