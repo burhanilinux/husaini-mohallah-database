@@ -86,3 +86,20 @@ export interface MuminAgeRecord {
   its_number?: string | number | null;
   source_data?: Record<string, unknown> | null;
 }
+
+/** Form fields checked by the Mumin duplicate-warning helper. */
+export interface MuminDuplicateWarningForm {
+  phone?: string | null;
+  name?: string | null;
+  dob?: string | null;
+}
+
+/** Existing Mumin fields inspected by the duplicate-warning helper. */
+export interface MuminDuplicateWarningRecord {
+  id?: number | null;
+  deleted_at?: unknown;
+  phone?: string | null;
+  name?: string | null;
+  dob?: string | null;
+  its_number?: string | null;
+}

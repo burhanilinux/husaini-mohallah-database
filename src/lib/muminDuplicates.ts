@@ -1,17 +1,12 @@
-export interface MuminDuplicateWarningForm {
-  phone?: string | null;
-  name?: string | null;
-  dob?: string | null;
-}
+import type {
+  MuminDuplicateWarningForm,
+  MuminDuplicateWarningRecord,
+} from "../types/mumin";
 
-export interface MuminDuplicateWarningRecord {
-  id?: number | null;
-  deleted_at?: unknown;
-  phone?: string | null;
-  name?: string | null;
-  dob?: string | null;
-  its_number?: string | null;
-}
+export type {
+  MuminDuplicateWarningForm,
+  MuminDuplicateWarningRecord,
+} from "../types/mumin";
 
 /**
  * Detect likely duplicate Mumin records without blocking legitimate shared
