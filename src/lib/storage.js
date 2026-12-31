@@ -54,6 +54,10 @@ export function clearPhotoUrlCache() {
   try { localStorage.removeItem(STORAGE_CACHE_KEY); } catch (_e) {}
 }
 
+/**
+ * @param {string | null | undefined} value
+ * @returns {Promise<string | null>}
+ */
 export function getPhotoUrl(value) {
   var path = photoPath(value);
   if (!path) return Promise.resolve(value || null);
