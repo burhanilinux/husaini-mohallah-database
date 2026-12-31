@@ -5,7 +5,7 @@ import { esc, makeBarcode } from "./printHelpers.ts";
 import { formatPrintDate } from "./printDate.js";
 
 // ── Popup opener (Blob URL — avoids the document.write CSS-as-text bug) ──
-/** @param {string} title @param {string} bodyHtml */
+/** @param {string} title @param {string} bodyHtml @returns {void} */
 function openPrint(title, bodyHtml) {
   var fullHtml = "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>" + esc(title) +
     "</title><style>" + PRINT_CSS + "</style></head><body>" + bodyHtml + "</body></html>";
