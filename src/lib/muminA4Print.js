@@ -210,6 +210,7 @@ h += "</div>";
 // Layout: header across the top, two columns below.
 //   Left  = photo/name, personal & contact, community assignment
 //   Right = family & HOF with member table
+/** @param {string} title @param {string} html @param {Window | null | undefined} [_targetWindow] @returns {void} */
 function openA5(title, html, _targetWindow) {
   var css = [
     "@page{size:A5 landscape;margin:7mm}",
