@@ -31,6 +31,7 @@ const SurveyManagementPage = lazy(() => import("./pages/SurveyManagementPage.jsx
 const UmbPage = lazy(() => import("./pages/UmbPage.jsx").then((module) => ({ default: module.UmbPage })));
 const UmoorPage = lazy(() => import("./pages/UmoorPage.jsx").then((module) => ({ default: module.UmoorPage })));
 const FmbPage = lazy(() => import("./pages/fmb/FmbPage.jsx"));
+const MarafiqPage = lazy(() => import("./pages/MarafiqPage.jsx"));
 
 function ActivePage() {
   var ctx = useAppContext();
@@ -47,6 +48,7 @@ function ActivePage() {
     case "mohallah-survey": return <MohallahSurveyPage />;
     case "vajebaat": return <VajebaatPage />;
     case "survey-management": return <SurveyManagementPage />;
+    case "marafiq": return <MarafiqPage />;
     case "umb": return <UmbPage />;
     case "umoor": return <UmoorPage />;
     case "fmb": return <FmbPage />;
