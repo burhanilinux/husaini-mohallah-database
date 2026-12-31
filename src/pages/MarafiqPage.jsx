@@ -38,7 +38,7 @@ export default function MarafiqPage() {
   const [linkMuminSearch,setLinkMuminSearch]=useState("");
   const [assistanceMuminSearch,setAssistanceMuminSearch]=useState("");
   const [showAssistanceForm,setShowAssistanceForm]=useState(false);
-  const [assistanceForm,setAssistanceForm]=useState({mumin_id:"",assistance_type:"rmm",assistance_item:"",year:new Date().getFullYear(),hijri_year:"",amount:"",notes:""});
+  const [assistanceForm,setAssistanceForm]=useState({mumin_id:"",assistance_type:"rmm",assistance_item:"",year:new Date().getFullYear(),hijri_year:"1448",amount:"",notes:""});
   const [showSimpleForm,setShowSimpleForm]=useState(false);
   const [simpleForm,setSimpleForm]=useState({name:"",masool:""});
   const [fileForm,setFileForm]=useState({mumin_id:"",category:"general"});
@@ -145,7 +145,7 @@ export default function MarafiqPage() {
     setSavingEntry(true);
     try {
       await sbInsert("marafiq_assistance_records",{id:crypto.randomUUID(),mumin_id:m.id,its_no:String(m.its_number||m.its_id||""),source_full_name:m.name||"",sabil_no:m.sabil_no||"",assistance_type:assistanceForm.assistance_type,assistance_item:assistanceForm.assistance_item.trim()||null,year:Number(assistanceForm.year),hijri_year:Number(assistanceForm.hijri_year),amount:assistanceForm.amount===""?null:Number(assistanceForm.amount),notes:assistanceForm.notes||null,source_created_at:new Date().toISOString()});
-      setAssistanceForm({mumin_id:"",assistance_type:"rmm",assistance_item:"",year:new Date().getFullYear(),hijri_year:"",amount:"",notes:""});setAssistanceMuminSearch("");setShowAssistanceForm(false);await load();
+      setAssistanceForm({mumin_id:"",assistance_type:"rmm",assistance_item:"",year:new Date().getFullYear(),hijri_year:"1448",amount:"",notes:""});setAssistanceMuminSearch("");setShowAssistanceForm(false);await load();
     } catch(err){setError(err.message||"Could not save assistance record.");}
     finally{setSavingEntry(false);}
   }
