@@ -103,3 +103,8 @@ export interface MuminDuplicateWarningRecord {
   dob?: string | null;
   its_number?: string | null;
 }
+
+/** Minimal member shape inspected by the Sabil lookup helper. */
+export interface SabilMemberRecord {
+  sabil_no?: string | number | null;
+}
