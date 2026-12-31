@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { sbGet } from "../lib/supabase.js";
-import { getMarafiqFileUrl, downloadMarafiqFile } from "../lib/marafiqFiles.js";
+import { useAppContext } from "../context/AppContext.jsx";
+import { sbGet, sbInsert } from "../lib/supabase.js";
+import { getMarafiqFileUrl, downloadMarafiqFile, uploadMarafiqFile } from "../lib/marafiqFiles.js";
+import "./MarafiqPage.css";
 import { usePhotoUrl } from "../lib/usePhotoUrl.js";
 import { getExtendedProfile } from "../lib/muminProfile.ts";
 
@@ -26,6 +28,15 @@ export default function MarafiqPage() {
   const [search,setSearch]=useState("");
   const [marafiqMuminIds,setMarafiqMuminIds]=useState([]);
   const [selectedMumin,setSelectedMumin]=useState(null);
+  const app = useAppContext();
+  const [showLinkMumin,setShowLinkMumin]=useState(false);
+  const [linkMuminId,setLinkMuminId]=useState("");
+  const [showAssistanceForm,setShowAssistanceForm]=useState(false);
+  const [assistanceForm,setAssistanceForm]=useState({mumin_id:"",assistance_type:"",year:new Date().getFullYear(),amount:"",notes:""});
+  const [showSimpleForm,setShowSimpleForm]=useState(false);
+  const [simpleForm,setSimpleForm]=useState({name:"",masool:""});
+  const [fileForm,setFileForm]=useState({mumin_id:"",category:"general"});
+  const [savingEntry,setSavingEntry]=useState(false);
 
   async function load() {
     setLoading(true); setError("");
@@ -53,6 +64,64 @@ export default function MarafiqPage() {
   const selectedPhotoUrl=usePhotoUrl(selectedMumin?.photo_url);
   const selectedExtendedProfile=getExtendedProfile(selectedMumin);
   const total=(key)=>(data[key]||[]).length;
+
+  const canEdit = app.canEdit;
+  const unlinkedMumineen = mumineen.filter(m=>!marafiqMuminIds.includes(String(m.id)));
+  function printMarafiq() {
+    const done=()=>{document.body.removeAttribute("data-print");window.removeEventListener("afterprint",done);};
+    document.body.setAttribute("data-print","marafiq");
+    window.addEventListener("afterprint",done);
+    window.print();
+    window.setTimeout(done,1500);
+  }
+  async function linkMumin() {
+    if(!linkMuminId) return;
+    const m=muminById.get(String(linkMuminId));
+    if(!m) return;
+    setSavingEntry(true);
+    try {
+      await sbInsert("marafiq_mumin_links",{source_mumin_id:crypto.randomUUID(),mumin_id:m.id,its_no:String(m.its_number||m.its_id||""),match_status:"linked",match_note:"Linked from Marafiq Module",linked_at:new Date().toISOString()});
+      await load(); setLinkMuminId(""); setShowLinkMumin(false); setError("");
+    } catch(e){setError(e.message||"Could not link Mumin.");}
+    finally{setSavingEntry(false);}
+  }
+  async function saveAssistance(e) {
+    e.preventDefault();
+    const m=muminById.get(String(assistanceForm.mumin_id));
+    if(!m || !assistanceForm.assistance_type.trim()){setError("Select a Mumin and enter the assistance type.");return;}
+    setSavingEntry(true);
+    try {
+      await sbInsert("marafiq_assistance_records",{id:crypto.randomUUID(),mumin_id:m.id,its_no:String(m.its_number||m.its_id||""),source_full_name:m.name||"",sabil_no:m.sabil_no||"",assistance_type:assistanceForm.assistance_type.trim(),year:Number(assistanceForm.year),amount:assistanceForm.amount===""?null:Number(assistanceForm.amount),notes:assistanceForm.notes||null,source_created_at:new Date().toISOString()});
+      setAssistanceForm({mumin_id:"",assistance_type:"",year:new Date().getFullYear(),amount:"",notes:""});setShowAssistanceForm(false);await load();
+    } catch(err){setError(err.message||"Could not save assistance record.");}
+    finally{setSavingEntry(false);}
+  }
+  async function saveSimple(e) {
+    e.preventDefault();
+    if(!simpleForm.name.trim()){setError("Name is required.");return;}
+    setSavingEntry(true);
+    try {
+      const table=tab==="sectors"?"marafiq_sectors":"marafiq_occupations";
+      const payload={id:crypto.randomUUID(),name:simpleForm.name.trim(),source_created_at:new Date().toISOString()};
+      if(tab==="sectors") payload.masool=simpleForm.masool.trim()||null;
+      await sbInsert(table,payload);setSimpleForm({name:"",masool:""});setShowSimpleForm(false);await load();
+    } catch(err){setError(err.message||"Could not save record.");}
+    finally{setSavingEntry(false);}
+  }
+  async function saveAttachedFile(e) {
+    e.preventDefault();
+    const input=e.currentTarget.elements.namedItem("marafiq-upload");
+    const file=input&&input.files&&input.files[0];
+    const m=muminById.get(String(fileForm.mumin_id));
+    if(!file||!m){setError("Choose a Mumin and a file.");return;}
+    setSavingEntry(true);
+    try {
+      const storagePath=await uploadMarafiqFile(file,m.id);
+      await sbInsert("marafiq_files",{id:crypto.randomUUID(),mumin_id:m.id,file_name:file.name,source_file_path:storagePath,storage_path:storagePath,file_type:file.type||"application/octet-stream",file_size:file.size,category:fileForm.category||"general",uploaded_by:app.getUserEmail?app.getUserEmail():"",source_created_at:new Date().toISOString(),migration_status:"copied",migration_note:"Uploaded from Marafiq Module"});
+      setFileForm({mumin_id:"",category:"general"});input.value="";await load();
+    } catch(err){setError(err.message||"Could not upload attachment.");}
+    finally{setSavingEntry(false);}
+  }
 
   async function viewFile(file) {
     var win = window.open("", "_blank");
@@ -87,7 +156,9 @@ export default function MarafiqPage() {
         <div><strong>Activity history</strong><div style={{color:"#9ca3af"}}>{total("activity")} imported; some source events have no Mumin reference.</div></div>
       </div>
     </div>}
-    {selectedMumin&&tab==="mumineen"&&<div className="card" style={{padding:20,marginTop:16}}>
+    {selectedMumin&&tab==="mumineen"&&<div className="card marafiq-print-area" style={{padding:20,marginTop:16}}>
+      <div className="marafiq-print-heading"><h2>Mumin Profile — {selectedMumin.name}</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
+      <div className="marafiq-actions no-print"><button className="btn btn-ghost btn-sm" onClick={printMarafiq}>Print Mumin Profile</button></div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:16}}>
         <div style={{display:"flex",alignItems:"center",gap:14}}>
           {selectedPhotoUrl&&<img src={selectedPhotoUrl} alt="" style={{width:76,height:76,objectFit:"cover",borderRadius:12}} />}
@@ -119,7 +190,10 @@ export default function MarafiqPage() {
         </div>}
       <div style={{marginTop:12,fontSize:11,color:"#9ca3af"}}>Profile information is read-only and sourced from Husaini Mumin Data. Attached files are opened securely from the private Marafiq storage bucket.</div>
     </div>}
-    {tab==="mumineen"&&<div className="card" style={{padding:16}}>
+    {tab==="mumineen"&&<div className="card marafiq-print-area" style={{padding:16}}>
+      <div className="marafiq-print-heading"><h2>Marafiq Mumineen</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
+      {canEdit&&<div className="marafiq-actions no-print"><button className="btn btn-primary btn-sm" onClick={()=>app.openModal("mumin","add")}>+ Add New Mumin</button><button className="btn btn-ghost btn-sm" onClick={()=>setShowLinkMumin(v=>!v)}>Link Existing Mumin</button><button className="btn btn-ghost btn-sm" onClick={printMarafiq}>Print Mumineen</button></div>}
+      {showLinkMumin&&<div className="marafiq-entry-panel no-print"><label>Choose an existing Husaini Mumin</label><select value={linkMuminId} onChange={e=>setLinkMuminId(e.target.value)}><option value="">Select Mumin…</option>{unlinkedMumineen.map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select><button className="btn btn-primary btn-sm" disabled={savingEntry||!linkMuminId} onClick={linkMumin}>{savingEntry?"Linking…":"Link to Marafiq"}</button></div>}
       <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
         <strong style={{color:"#e2d9c9"}}>Marafiq Mumineen ({filtered.length})</strong>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name, ITS or Sabil…" style={{maxWidth:280}} />
@@ -137,7 +211,17 @@ export default function MarafiqPage() {
       {(data.assistance||[]).filter(r=>!r.mumin_id).map(r=><div key={r.id} style={{padding:"10px 0",borderTop:"1px solid rgba(255,255,255,.06)"}}><strong>{fmt(r.source_full_name)}</strong><span style={{color:"#9ca3af",marginLeft:12}}>ITS {fmt(r.its_no)} · Sabil {fmt(r.sabil_no)}</span></div>)}
       {(data.assistance||[]).every(r=>r.mumin_id)&&<div style={{color:"#34d399"}}>All assistance records are linked to a Husaini Mumin profile.</div>}
     </div>}
-    {TABLES[tab]&&<div className="card" style={{padding:16}}>
+    {TABLES[tab]&&<div className="card marafiq-print-area" style={{padding:16}}>
+      <div className="marafiq-print-heading"><h2>Marafiq {tab.charAt(0).toUpperCase()+tab.slice(1)}</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
+      <div className="marafiq-actions no-print">
+        {canEdit&&tab==="assistance"&&<button className="btn btn-primary btn-sm" onClick={()=>setShowAssistanceForm(v=>!v)}>+ Add Assistance</button>}
+        {canEdit&&(tab==="sectors"||tab==="occupations")&&<button className="btn btn-primary btn-sm" onClick={()=>setShowSimpleForm(v=>!v)}>+ Add {tab==="sectors"?"Sector":"Occupation"}</button>}
+        {canEdit&&tab==="files"&&<button className="btn btn-primary btn-sm" onClick={()=>setShowSimpleForm(v=>!v)}>+ Upload Attachment</button>}
+        <button className="btn btn-ghost btn-sm" onClick={printMarafiq}>Print {tab}</button>
+      </div>
+      {showAssistanceForm&&tab==="assistance"&&<form className="marafiq-entry-panel no-print" onSubmit={saveAssistance}><label>Mumin<select required value={assistanceForm.mumin_id} onChange={e=>setAssistanceForm(f=>({...f,mumin_id:e.target.value}))}><option value="">Select Mumin…</option>{muminRows.map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select></label><label>Assistance Type<input required value={assistanceForm.assistance_type} onChange={e=>setAssistanceForm(f=>({...f,assistance_type:e.target.value}))} placeholder="e.g. Financial Assistance"/></label><label>Year<input type="number" required value={assistanceForm.year} onChange={e=>setAssistanceForm(f=>({...f,year:e.target.value}))}/></label><label>Amount<input type="number" min="0" step="0.01" value={assistanceForm.amount} onChange={e=>setAssistanceForm(f=>({...f,amount:e.target.value}))}/></label><label className="marafiq-wide">Notes<textarea value={assistanceForm.notes} onChange={e=>setAssistanceForm(f=>({...f,notes:e.target.value}))}/></label><button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Saving…":"Save Assistance"}</button></form>}
+      {showSimpleForm&&(tab==="sectors"||tab==="occupations")&&<form className="marafiq-entry-panel no-print" onSubmit={saveSimple}><label>{tab==="sectors"?"Sector Name":"Occupation Name"}<input required value={simpleForm.name} onChange={e=>setSimpleForm(f=>({...f,name:e.target.value}))}/></label>{tab==="sectors"&&<label>Masool<input value={simpleForm.masool} onChange={e=>setSimpleForm(f=>({...f,masool:e.target.value}))}/></label>}<button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Saving…":"Save"}</button></form>}
+      {showSimpleForm&&tab==="files"&&<form className="marafiq-entry-panel no-print" onSubmit={saveAttachedFile}><label>Mumin<select required value={fileForm.mumin_id} onChange={e=>setFileForm(f=>({...f,mumin_id:e.target.value}))}><option value="">Select Mumin…</option>{muminRows.map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select></label><label>Category<select value={fileForm.category} onChange={e=>setFileForm(f=>({...f,category:e.target.value}))}><option value="general">General</option><option value="identity">Identity</option><option value="assistance">Assistance</option><option value="medical">Medical</option><option value="other">Other</option></select></label><label className="marafiq-wide">File<input name="marafiq-upload" type="file" required/></label><button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Uploading…":"Upload & Save"}</button></form>}
       <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
         <strong style={{color:"#e2d9c9",textTransform:"capitalize"}}>{tab} ({filtered.length})</strong>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={"Search "+tab+"…"} style={{maxWidth:280}} />
