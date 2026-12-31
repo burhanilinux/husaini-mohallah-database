@@ -11,7 +11,7 @@ function normalizeRole(role) {
 // Application permissions come from public.user_roles, protected by Supabase RLS.
 // Never trust user_metadata/app_metadata for authorization decisions in the client.
 export async function getUserRole(user) {
-  if (!user || !user.id) return "viewer";
+  if (!user || !user.id) return { role: "viewer", allowedModules: [] };
   try {
     var rows = await sbGet("user_roles", "user_id=eq." + encodeURIComponent(user.id) + "&select=role,allowed_modules");
     var row = Array.isArray(rows) && rows[0] ? rows[0] : null;
@@ -61,7 +61,7 @@ export function AuthProvider({ children }) {
       } else {
         setSession(null);
         setUser(null);
-        setUserRole("viewer");
+        setUserRole("viewer"); setAllowedModules([]);
       }
     }).catch(function () {
       if (active) { setSession(null); setUser(null); setUserRole("viewer"); setAllowedModules([]); }
@@ -74,7 +74,7 @@ export function AuthProvider({ children }) {
   useEffect(function () {
     function onExpired() {
       clearPhotoUrlCache();
-      setSession(null); setUser(null); setUserRole("viewer");
+      setSession(null); setUser(null); setUserRole("viewer"); setAllowedModules([]);
     }
     window.addEventListener("hm-auth-expired", onExpired);
     return function () { window.removeEventListener("hm-auth-expired", onExpired); };
@@ -92,7 +92,7 @@ export function AuthProvider({ children }) {
   async function logout() {
     await sbSignOut(session && session.access_token);
     clearPhotoUrlCache();
-    setSession(null); setUser(null); setUserRole("viewer");
+    setSession(null); setUser(null); setUserRole("viewer"); setAllowedModules([]);
   }
 
   var role = normalizeRole(userRole);
