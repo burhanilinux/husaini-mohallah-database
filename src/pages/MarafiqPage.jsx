@@ -99,8 +99,8 @@ export default function MarafiqPage() {
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
         {[
           ["Age",selectedMumin.age],["Gender",selectedMumin.gender],["Date of Birth",selectedMumin.dob],["Status",selectedMumin.status],
-          ["Mobile",selectedMumin.phone],["WhatsApp",selectedMumin.whatsapp_no],["Email",selectedMumin.email],["Address",selectedMumin.address],
-          ["Sector",selectedMumin.area_sector],["City",selectedMumin.city],["Vatan",selectedMumin.vatan],["Nationality",selectedMumin.nationality],
+          ["Mobile",selectedMumin.phone],["WhatsApp",selectedExtendedProfile?.whatsapp],["Email",selectedMumin.email],["Address",selectedMumin.address],
+          ["Sector",selectedMumin.area_sector],["City",selectedExtendedProfile?.city],["Vatan",selectedExtendedProfile?.vatan],["Nationality",selectedExtendedProfile?.nationality],
           ["Occupation",selectedExtendedProfile?.occupation],["Sub-occupation",selectedExtendedProfile?.subOccupation],["Qualification",selectedExtendedProfile?.qualification],["Languages",selectedExtendedProfile?.languages],
           ["Hunars",selectedExtendedProfile?.hunars],["Marital Status",selectedExtendedProfile?.maritalStatus],["Blood Group",selectedExtendedProfile?.bloodGroup],["Misaq",selectedExtendedProfile?.misaq],
           ["Ashara Mubaraka",selectedExtendedProfile?.asharaMubaraka],["Housing",selectedExtendedProfile?.housing],["Type of House",selectedExtendedProfile?.typeOfHouse],["School / Institute",selectedMumin.school_institute]
