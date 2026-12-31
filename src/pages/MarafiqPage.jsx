@@ -18,7 +18,7 @@ const TABLES = {
 };
 function fmt(value) { return value == null || value === "" ? "—" : String(value); }
 function date(value) { return value ? new Date(value).toLocaleDateString() : "—"; }
-function assistanceItem(row) { const value=row?.assistance_item||row?.notes; return value ? String(value).replace(/^Enayat\\s*\\/\\s*Item Support:\\s*/i,"") : "—"; }
+function assistanceItem(row) { const value=row?.assistance_item||row?.notes; return value ? String(value).replace(/^Enayat\s*\/\s*Item Support:\s*/i,"") : "—"; }
 
 export default function MarafiqPage() {
   const [tab,setTab]=useState("overview");
