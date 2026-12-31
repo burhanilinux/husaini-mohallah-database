@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { sbGet } from "../lib/supabase.js";
+import { getMarafiqFileUrl, downloadMarafiqFile } from "../lib/marafiqFiles.js";
 
 const TABS = [
   ["overview","Overview"],["assistance","Assistance"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
@@ -8,7 +9,7 @@ const TABLES = {
   assistance: ["marafiq_assistance_records","id,its_no,source_full_name,sabil_no,assistance_type,year,amount,notes,source_created_at,mumin_id"],
   sectors: ["marafiq_sectors","id,name,masool,source_created_at"],
   occupations: ["marafiq_occupations","id,name,source_created_at"],
-  files: ["marafiq_files","id,file_name,file_type,file_size,category,migration_status,migration_note,source_created_at,mumin_id"],
+  files: ["marafiq_files","id,file_name,file_type,file_size,category,migration_status,migration_note,source_created_at,mumin_id,storage_path"],
   activity: ["marafiq_activity_log","id,action,details,performed_by,source_created_at,mumin_id"]
 };
 function fmt(value) { return value == null || value === "" ? "—" : String(value); }
@@ -42,6 +43,18 @@ export default function MarafiqPage() {
   const filtered=rows.filter(row=>JSON.stringify(row).toLowerCase().includes(search.toLowerCase()));
   const total=(key)=>(data[key]||[]).length;
 
+  async function viewFile(file) {
+    var win = window.open("", "_blank");
+    if (!win) { setError("Allow pop-ups to open Marafiq files."); return; }
+    try { win.location.href = await getMarafiqFileUrl(file); }
+    catch (e) { try { win.close(); } catch (_e) {} setError(e.message || "Could not open the Marafiq file."); }
+  }
+
+  async function downloadFile(file) {
+    try { await downloadMarafiqFile(file); }
+    catch (e) { setError(e.message || "Could not download the Marafiq file."); }
+  }
+
   return <div>
     <div className="page-hdr" style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
       <div><div className="page-title">Marafiq Module</div><div className="page-sub">Marafiq assistance and operational records · Mumin profiles are read from Husaini Mumin Data</div></div>
@@ -59,7 +72,7 @@ export default function MarafiqPage() {
       <p style={{color:"#9ca3af",lineHeight:1.7}}>Husaini Mumin Data remains the single source of truth for Mumin profiles. Marafiq records reference those profiles through the linked Husaini Mumin ID. The original Umoor Marafiq Burhaniyah document area remains a separate module.</p>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
         <div><strong>Assistance records</strong><div style={{color:"#9ca3af"}}>{total("assistance")} imported; 2 still need Mumin reconciliation.</div></div>
-        <div><strong>File records</strong><div style={{color:"#9ca3af"}}>{total("files")} metadata rows imported; file contents are not yet copied.</div></div>
+        <div><strong>File records</strong><div style={{color:"#9ca3af"}}>{total("files")} metadata rows are linked to copied files. All 33 storage objects were checksum-verified, including 2 standalone files without metadata rows.</div></div>
         <div><strong>Activity history</strong><div style={{color:"#9ca3af"}}>{total("activity")} imported; some source events have no Mumin reference.</div></div>
       </div>
     </div>}
@@ -75,12 +88,12 @@ export default function MarafiqPage() {
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={"Search "+tab+"…"} style={{maxWidth:280}} />
       </div>
       {loading?<div style={{padding:24,color:"#9ca3af"}}>Loading Marafiq records…</div>:filtered.length===0?<div style={{padding:24,color:"#9ca3af"}}>No records found.</div>:
-      <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{(tab==="assistance"?["Mumin","ITS","Sabil","Type","Year","Amount","Date"]:tab==="sectors"?["Sector","Masool","Created"]:tab==="occupations"?["Occupation","Created"]:tab==="files"?["File","Category","Type","Size","Copy status"]:["Action","Performed by","Mumin","Date"]).map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{(tab==="assistance"?["Mumin","ITS","Sabil","Type","Year","Amount","Date"]:tab==="sectors"?["Sector","Masool","Created"]:tab==="occupations"?["Occupation","Created"]:tab==="files"?["File","Category","Type","Size","Copy status","Actions"]:["Action","Performed by","Mumin","Date"]).map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
       <tbody>{filtered.map(row=><tr key={row.id} style={{borderBottom:"1px solid rgba(255,255,255,.05)"}}>
         {tab==="assistance"&&<><td style={{padding:10}}>{linked(row.mumin_id)?.name||row.source_full_name||"Unlinked"}</td><td>{fmt(row.its_no)}</td><td>{fmt(row.sabil_no)}</td><td>{fmt(row.assistance_type)}</td><td>{fmt(row.year)}</td><td>{row.amount==null?"—":Number(row.amount).toLocaleString()}</td><td>{date(row.source_created_at)}</td></>}
         {tab==="sectors"&&<><td style={{padding:10}}>{fmt(row.name)}</td><td>{fmt(row.masool)}</td><td>{date(row.source_created_at)}</td></>}
         {tab==="occupations"&&<><td style={{padding:10}}>{fmt(row.name)}</td><td>{date(row.source_created_at)}</td></>}
-        {tab==="files"&&<><td style={{padding:10}}>{fmt(row.file_name)}</td><td>{fmt(row.category)}</td><td>{fmt(row.file_type)}</td><td>{row.file_size?Math.round(row.file_size/1024)+" KB":"—"}</td><td>{fmt(row.migration_status)}</td></>}
+        {tab==="files"&&<><td style={{padding:10}}>{fmt(row.file_name)}</td><td>{fmt(row.category)}</td><td>{fmt(row.file_type)}</td><td>{row.file_size?Math.round(row.file_size/1024)+" KB":"—"}</td><td>{fmt(row.migration_status)}</td><td style={{whiteSpace:"nowrap"}}>{row.storage_path ? <><button className="btn btn-ghost btn-sm" onClick={()=>viewFile(row)}>View</button> <button className="btn btn-ghost btn-sm" onClick={()=>downloadFile(row)}>Download</button></> : <span style={{color:"#9ca3af"}}>No stored file</span>}</td></>}
         {tab==="activity"&&<><td style={{padding:10}}>{fmt(row.action)}</td><td>{fmt(row.performed_by)}</td><td>{linked(row.mumin_id)?.name||"—"}</td><td>{date(row.source_created_at)}</td></>}
       </tr>)}</tbody></table></div>}
     </div>}
