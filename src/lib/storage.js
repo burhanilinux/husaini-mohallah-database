@@ -10,6 +10,7 @@ export { photoPath } from "./photoPath.js";
 var BUCKET = "uploads";
 var TTL_SECONDS = 900;
 var STORAGE_CACHE_KEY = "hm_photo_url_cache";
+/** @type {Map<string, { url: string, exp: number }>} */
 var cache = new Map();   // path -> { url, exp }
 try { var saved = JSON.parse(localStorage.getItem(STORAGE_CACHE_KEY) || "{}"); Object.keys(saved).forEach(function (p) { if (saved[p] && saved[p].url && saved[p].exp > Date.now()) cache.set(p, saved[p]); }); } catch (_e) {}
 /** @returns {void} */
