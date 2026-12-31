@@ -87,17 +87,6 @@ export default function MarafiqPage() {
         <div><strong>Activity history</strong><div style={{color:"#9ca3af"}}>{total("activity")} imported; some source events have no Mumin reference.</div></div>
       </div>
     </div>}
-    {tab==="mumineen"&&<div className="card" style={{padding:16}}>
-      <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
-        <strong style={{color:"#e2d9c9"}}>Marafiq Mumineen ({filtered.length})</strong>
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name, ITS or Sabil…" style={{maxWidth:280}} />
-      </div>
-      {loading?<div style={{padding:24,color:"#9ca3af"}}>Loading Mumineen…</div>:filtered.length===0?<div style={{padding:24,color:"#9ca3af"}}>No linked Mumineen found.</div>:
-      <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{["Name","ITS No.","Sabil No.","Phone","Sector","Status","Files"].map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
-      <tbody>{filtered.map(m=><tr key={m.id} onClick={()=>setSelectedMumin(m)} style={{borderBottom:"1px solid rgba(255,255,255,.05)",cursor:"pointer"}}>
-        <td style={{padding:10,color:"#e2d9c9",fontWeight:600}}><button type="button" className="btn btn-ghost btn-sm" onClick={()=>setSelectedMumin(m)} aria-label={"Open profile for "+(m.name||"Mumin")} style={{padding:"4px 6px",textAlign:"left",fontWeight:700}}>{m.name||"View profile"}</button></td><td>{fmt(m.its_number||m.its_id)}</td><td>{fmt(m.sabil_no)}</td><td>{fmt(m.phone)}</td><td>{fmt(m.area_sector)}</td><td>{fmt(m.status)}</td><td>{(data.files||[]).filter(file=>String(file.mumin_id)===String(m.id)).length}</td>
-      </tr>)}</tbody></table></div>}
-    </div>}
     {selectedMumin&&tab==="mumineen"&&<div className="card" style={{padding:20,marginTop:16}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:16}}>
         <div style={{display:"flex",alignItems:"center",gap:14}}>
@@ -130,6 +119,18 @@ export default function MarafiqPage() {
         </div>}
       <div style={{marginTop:12,fontSize:11,color:"#9ca3af"}}>Profile information is read-only and sourced from Husaini Mumin Data. Attached files are opened securely from the private Marafiq storage bucket.</div>
     </div>}
+    {tab==="mumineen"&&<div className="card" style={{padding:16}}>
+      <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
+        <strong style={{color:"#e2d9c9"}}>Marafiq Mumineen ({filtered.length})</strong>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name, ITS or Sabil…" style={{maxWidth:280}} />
+      </div>
+      {loading?<div style={{padding:24,color:"#9ca3af"}}>Loading Mumineen…</div>:filtered.length===0?<div style={{padding:24,color:"#9ca3af"}}>No linked Mumineen found.</div>:
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{["Name","ITS No.","Sabil No.","Phone","Sector","Status","Files"].map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
+      <tbody>{filtered.map(m=><tr key={m.id} onClick={()=>setSelectedMumin(m)} style={{borderBottom:"1px solid rgba(255,255,255,.05)",cursor:"pointer"}}>
+        <td style={{padding:10,color:"#e2d9c9",fontWeight:600}}><button type="button" className="btn btn-ghost btn-sm" onClick={()=>setSelectedMumin(m)} aria-label={"Open profile for "+(m.name||"Mumin")} style={{padding:"4px 6px",textAlign:"left",fontWeight:700}}>{m.name||"View profile"}</button></td><td>{fmt(m.its_number||m.its_id)}</td><td>{fmt(m.sabil_no)}</td><td>{fmt(m.phone)}</td><td>{fmt(m.area_sector)}</td><td>{fmt(m.status)}</td><td>{(data.files||[]).filter(file=>String(file.mumin_id)===String(m.id)).length}</td>
+      </tr>)}</tbody></table></div>}
+    </div>}
+
     {tab==="reconciliation"&&<div className="card" style={{padding:20}}>
       <h3 style={{marginTop:0}}>Mumin reconciliation</h3>
       <p style={{color:"#9ca3af"}}>Assistance records without a resolved Husaini Mumin profile are retained; no profile is created automatically.</p>
