@@ -76,3 +76,13 @@ export interface MuminA4WarningRecord {
 export interface MuminA4FamilyWarningRecord {
   hof_its_id?: unknown;
 }
+
+
+/** Fields used by the Mumin age and family-ordering helpers. */
+export interface MuminAgeRecord {
+  dob?: string | null;
+  age?: number | string | null;
+  its_id?: string | number | null;
+  its_number?: string | number | null;
+  source_data?: Record<string, unknown> | null;
+}
