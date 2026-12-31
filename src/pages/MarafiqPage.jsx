@@ -28,7 +28,7 @@ export default function MarafiqPage() {
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [search,setSearch]=useState("");
-  const [assistanceFilters,setAssistanceFilters]=useState({hijriYear:"",category:"",item:""});
+  const [assistanceFilters,setAssistanceFilters]=useState({hijriYear:"",category:""});
   const [marafiqMuminIds,setMarafiqMuminIds]=useState([]);
   const [selectedMumin,setSelectedMumin]=useState(null);
   const app = useAppContext();
@@ -65,8 +65,7 @@ export default function MarafiqPage() {
   const muminRows=mumineen.filter(m=>marafiqMuminIds.includes(String(m.id)));
   const filtered=tab==="mumineen" ? muminRows.filter(m=>JSON.stringify(m).toLowerCase().includes(search.toLowerCase())) : rows.filter(row=>JSON.stringify(row).toLowerCase().includes(search.toLowerCase()));
   const hijriYearOptions=[...new Set((data.assistance||[]).map(r=>r.hijri_year).filter(v=>v!==null&&v!==undefined&&v!=="").map(Number))].sort((a,b)=>b-a);
-  const assistanceItemOptions=[...new Set((data.assistance||[]).map(assistanceItem).filter(v=>v&&v!=="—"))].sort((a,b)=>a.localeCompare(b));
-  const displayedRows=tab==="assistance" ? filtered.filter(r=>(!assistanceFilters.hijriYear||(assistanceFilters.hijriYear==="__unset"?(r.hijri_year==null||r.hijri_year===""):String(r.hijri_year)===assistanceFilters.hijriYear))&&(!assistanceFilters.category||assistanceCategory(r.assistance_type)===assistanceFilters.category)&&(!assistanceFilters.item||assistanceItem(r)===assistanceFilters.item)) : filtered;
+  const displayedRows=tab==="assistance" ? filtered.filter(r=>(!assistanceFilters.hijriYear||(assistanceFilters.hijriYear==="__unset"?(r.hijri_year==null||r.hijri_year===""):String(r.hijri_year)===assistanceFilters.hijriYear))&&(!assistanceFilters.category||assistanceCategory(r.assistance_type)===assistanceFilters.category)) : filtered;
   const selectedFiles=selectedMumin ? (data.files||[]).filter(file=>String(file.mumin_id)===String(selectedMumin.id)) : [];
   const selectedAssistance=selectedMumin ? (data.assistance||[]).filter(record=>String(record.mumin_id)===String(selectedMumin.id)) : [];
   const selectedPhotoUrl=usePhotoUrl(selectedMumin?.photo_url);
@@ -252,8 +251,7 @@ export default function MarafiqPage() {
       {tab==="assistance"&&<div className="marafiq-actions no-print" style={{margin:"12px 0",display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
         <label>Hijri Year<select value={assistanceFilters.hijriYear} onChange={e=>setAssistanceFilters(f=>({...f,hijriYear:e.target.value}))}><option value="">All Hijri Years</option>{hijriYearOptions.map(y=><option key={y} value={String(y)}>{y} AH</option>)}<option value="__unset">Hijri year not recorded</option></select></label>
         <label>Assistance Category<select value={assistanceFilters.category} onChange={e=>setAssistanceFilters(f=>({...f,category:e.target.value}))}><option value="">All Categories</option><option value="rmm">RMM</option><option value="kaffaf">Kaffaf</option><option value="muvasaat">Muvasaat</option><option value="other">Other</option></select></label>
-        <label>Item / Support<select value={assistanceFilters.item} onChange={e=>setAssistanceFilters(f=>({...f,item:e.target.value}))}><option value="">All Items / Support</option>{assistanceItemOptions.map(item=><option key={item} value={item}>{item}</option>)}</select></label>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setAssistanceFilters({hijriYear:"",category:"",item:""})}>Clear filters</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setAssistanceFilters({hijriYear:"",category:""})}>Clear filters</button>
       </div>}
       <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
         <strong style={{color:"#e2d9c9",textTransform:"capitalize"}}>{tab} ({displayedRows.length})</strong>
