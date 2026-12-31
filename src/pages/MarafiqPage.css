@@ -1,0 +1,35 @@
+/* Marafiq Module entry forms and focused A4 print layouts. */
+.marafiq-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.marafiq-hint{font-size:11px;color:#9ca3af}
+.marafiq-entry-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:14px;margin:0 0 16px;border:1px solid rgba(201,168,76,.28);border-radius:10px;background:rgba(255,255,255,.025)}
+.marafiq-entry-panel label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#cbd5e1}
+.marafiq-entry-panel input,.marafiq-entry-panel select,.marafiq-entry-panel textarea{width:100%;min-width:0;padding:9px 10px;border:1px solid rgba(255,255,255,.16);border-radius:7px;background:#111827;color:#f3f4f6;font:inherit}
+.marafiq-entry-panel textarea{min-height:72px;resize:vertical}
+.marafiq-entry-panel .marafiq-wide{grid-column:1/-1}
+.marafiq-print-heading{display:none}
+@media(max-width:640px){.marafiq-entry-panel{grid-template-columns:1fr}.marafiq-entry-panel .marafiq-wide{grid-column:auto}}
+@media print{
+  body[data-print^="marafiq-"] *{visibility:hidden!important}
+  body[data-print="marafiq-profile"] .marafiq-profile-print-area,
+  body[data-print="marafiq-profile"] .marafiq-profile-print-area *,
+  body[data-print="marafiq-list"] .marafiq-list-print-area,
+  body[data-print="marafiq-list"] .marafiq-list-print-area *,
+  body[data-print="marafiq-table"] .marafiq-table-print-area,
+  body[data-print="marafiq-table"] .marafiq-table-print-area *{visibility:visible!important}
+  body[data-print^="marafiq-"] .marafiq-profile-print-area,
+  body[data-print^="marafiq-"] .marafiq-list-print-area,
+  body[data-print^="marafiq-"] .marafiq-table-print-area{position:absolute!important;left:0!important;top:0!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;overflow:visible!important;background:#fff!important;color:#111!important}
+  body[data-print^="marafiq-"] .marafiq-print-heading{display:block!important;margin:0 0 12px;padding:0 0 8px;border-bottom:1px solid #999;color:#111!important}
+  body[data-print^="marafiq-"] .marafiq-print-heading h2{margin:0 0 4px;font-size:18pt;color:#111!important}
+  body[data-print^="marafiq-"] .marafiq-print-heading p{margin:0;font-size:9pt;color:#555!important}
+  body[data-print^="marafiq-"] input.no-print,
+  body[data-print^="marafiq-"] .marafiq-entry-panel,
+  body[data-print^="marafiq-"] .marafiq-actions,
+  body[data-print^="marafiq-"] .no-print{display:none!important}
+  body[data-print^="marafiq-"] .card{box-shadow:none!important;background:#fff!important;color:#111!important;border:0!important}
+  body[data-print^="marafiq-"] table{width:100%!important;border-collapse:collapse!important;min-width:0!important;background:#fff!important}
+  body[data-print^="marafiq-"] th,body[data-print^="marafiq-"] td{padding:6px!important;color:#111!important;background:#fff!important;border-bottom:1px solid #ddd!important;font-size:9pt!important}
+  body[data-print^="marafiq-"] th{font-weight:700!important;border-bottom:1px solid #888!important}
+  body[data-print^="marafiq-"] h3,body[data-print^="marafiq-"] h4,body[data-print^="marafiq-"] strong,body[data-print^="marafiq-"] div{color:#111!important}
+  @page{size:A4 portrait;margin:12mm}
+}

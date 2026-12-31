@@ -68,3 +68,25 @@ export async function downloadMarafiqFile(file) {
   anchor.remove();
   window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 5000);
 }
+
+/** Upload a new attachment into the private Marafiq bucket. The caller
+ * writes its metadata row only after Storage confirms the upload. */
+export async function uploadMarafiqFile(file, muminId) {
+  if (!file || !muminId) throw new Error("A file and linked Mumin are required.");
+  var safeName = String(file.name || "attachment").replace(/[^a-zA-Z0-9._-]/g, "_");
+  var path = "manual/" + String(muminId) + "/" + crypto.randomUUID() + "-" + safeName;
+  var response = await storageFetch(
+    "object/" + BUCKET + "/" + encodeStoragePath(path),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": file.type || "application/octet-stream",
+        "x-upsert": "false",
+        "cache-control": "3600",
+      },
+      body: file,
+    }
+  );
+  if (!response.ok) throw await responseError(response, "Could not upload Marafiq attachment");
+  return path;
+}
