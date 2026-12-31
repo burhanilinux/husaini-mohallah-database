@@ -1,11 +1,11 @@
+import type { SabilMemberRecord } from "../types/mumin";
+
+export type { SabilMemberRecord } from "../types/mumin";
+
 /**
  * Find members assigned to a Sabil number while tolerating numeric/string
  * representations returned by imported or database records.
  */
-export interface SabilMemberRecord {
-  sabil_no?: string | number | null;
-}
-
 export function findMumineenBySabil<T extends SabilMemberRecord>(
   members: readonly T[],
   sabilNo: string | number | null | undefined,
