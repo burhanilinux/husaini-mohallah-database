@@ -8,7 +8,7 @@ import { getExtendedProfile } from "../lib/muminProfile.ts";
 import { printHtml } from "../lib/printFrame.js";
 
 const TABS = [
-  ["overview","Overview"],["mumineen","Mumineen"],["assistance","Assistance"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
+  ["overview","Overview"],["mumineen","Mumineen"],["assistance","Assistance"],["reports","Report Centre"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
 ];
 const TABLES = {
   assistance: ["marafiq_assistance_records","id,its_no,source_full_name,sabil_no,assistance_type,assistance_item,year,hijri_year,amount,notes,source_created_at,mumin_id,workflow_status,applied_date,reviewed_date,approved_date,distributed_date,completed_date,approval_remarks,updated_at"],
@@ -30,6 +30,7 @@ export default function MarafiqPage() {
   const [error,setError]=useState("");
   const [search,setSearch]=useState("");
   const [assistanceFilters,setAssistanceFilters]=useState({hijriYear:"",category:"",workflowStatus:""});
+  const [reportFilters,setReportFilters]=useState({reportType:"assistance_register",hijriYear:"",category:"",workflowStatus:"",muminId:""});
   const [marafiqMuminIds,setMarafiqMuminIds]=useState([]);
   const [selectedMumin,setSelectedMumin]=useState(null);
   const app = useAppContext();
@@ -131,6 +132,57 @@ export default function MarafiqPage() {
     const filterMeta=target==="list"?(search.trim()?"Search: "+search.trim():"All linked Mumineen"):("Records: "+records.length+(assistanceFilters.hijriYear?" · Hijri year: "+(assistanceFilters.hijriYear==="__unset"?"Not recorded":assistanceFilters.hijriYear+" AH"):"")+(assistanceFilters.category?" · Category: "+assistanceFilters.category.toUpperCase():""));
     const css="@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}h1{font-size:19px;margin:0 0 3px}.sub{font-size:11px;color:#555;margin:0 0 8px}.meta{display:flex;justify-content:space-between;gap:12px;border-top:2px solid #b08a2e;border-bottom:1px solid #bbb;padding:7px 0;margin-bottom:10px;font-size:10px;color:#333}.sec{margin:0 0 10px}.sec-h{break-after:avoid;page-break-after:avoid;display:flex;justify-content:space-between;gap:12px;background:#f4f0e7;border:1px solid #b08a2e;border-left:4px solid #b08a2e;padding:6px 8px;margin:0 0 4px;font-size:11px}table{width:100%;border-collapse:collapse;table-layout:auto;font-size:9px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #aaa;padding:4px 5px;text-align:left;vertical-align:top;word-break:break-word}th{background:#eee;font-weight:700}td.sr{color:#666;text-align:right;width:7mm}.foot{margin-top:9px;padding-top:5px;border-top:1px solid #bbb;font-size:9px;color:#666;display:flex;justify-content:space-between}@media screen{body{padding:16px}}";
     const html="<!doctype html><html><head><meta charset='utf-8'><title>"+escPrint(title)+"</title><style>"+css+"</style></head><body><header><h1>Husaini Mohallah Database</h1><p class='sub'>"+escPrint(subtitle)+"</p></header><div class='meta'><span>"+escPrint(filterMeta)+" · "+records.length+" records</span><span>Printed: "+escPrint(printedAt)+"</span></div>"+sections+"<footer class='foot'><span>Marafiq Module · "+escPrint(title)+"</span><span>"+records.length+" records</span></footer></body></html>";
+    printHtml(title,html);
+  }
+
+  function getMarafiqReportRows() {
+    const type=reportFilters.reportType;
+    const forcedCategory=type==="rmm"?"rmm":type==="kaffaf"?"kaffaf":type==="muvasaat"?"muvasaat":"";
+    return (data.assistance||[]).filter(record=>{
+      if(reportFilters.hijriYear&&String(record.hijri_year||"")!==reportFilters.hijriYear)return false;
+      const category=forcedCategory||reportFilters.category;
+      if(category&&assistanceCategory(record.assistance_type)!==category)return false;
+      if(reportFilters.workflowStatus&&(record.workflow_status||"Not Set")!==reportFilters.workflowStatus)return false;
+      if(reportFilters.muminId&&String(record.mumin_id||"")!==String(reportFilters.muminId))return false;
+      return true;
+    });
+  }
+  function printMarafiqReport() {
+    const type=reportFilters.reportType;
+    const labels={assistance_register:"Assistance Register",rmm:"RMM Assistance Report",kaffaf:"Kaffaf Assistance Report",muvasaat:"Muvasaat Assistance Report",sector_assistance:"Sector-wise Assistance Report",mumin_history:"Mumin Assistance History",hijri_summary:"Hijri Year Summary",workflow_summary:"Workflow Status Summary"};
+    const title=labels[type]||"Marafiq Report";
+    const records=getMarafiqReportRows();
+    if(type==="mumin_history"&&!reportFilters.muminId){window.alert("Select a Mumin for the individual history report.");return;}
+    if(!records.length){window.alert("No assistance records match the selected report filters.");return;}
+    const esc=value=>String(value==null||value===""?"—":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    const amount=value=>Number(value||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+    const person=r=>linked(r.mumin_id);
+    let columns=[],rows=[];
+    if(type==="sector_assistance"){
+      const groups={};
+      records.forEach(r=>{const key=String(person(r)?.area_sector||"Not assigned").trim()||"Not assigned";(groups[key]=groups[key]||[]).push(r);});
+      rows=Object.keys(groups).sort((a,b)=>a.localeCompare(b)).map(sector=>{const items=groups[sector];return {sector,count:items.length,amount:items.reduce((sum,r)=>sum+Number(r.amount||0),0),approved:items.filter(r=>["Approved","Distributed","Completed"].includes(r.workflow_status)).length,distributed:items.filter(r=>["Distributed","Completed"].includes(r.workflow_status)).length,completed:items.filter(r=>r.workflow_status==="Completed").length};});
+      columns=[["Sector",r=>r.sector],["Records",r=>r.count],["Total Amount",r=>amount(r.amount)],["Approved+",r=>r.approved],["Distributed+",r=>r.distributed],["Completed",r=>r.completed]];
+    }else if(type==="hijri_summary"){
+      const groups={};
+      records.forEach(r=>{const key=String(r.hijri_year||"Not recorded")+"|"+assistanceCategory(r.assistance_type);(groups[key]=groups[key]||[]).push(r);});
+      rows=Object.keys(groups).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(key=>{const [year,category]=key.split("|");const items=groups[key];return {year:year==="Not recorded"?year:year+" AH",category:category.toUpperCase(),count:items.length,amount:items.reduce((sum,r)=>sum+Number(r.amount||0),0),approved:items.filter(r=>["Approved","Distributed","Completed"].includes(r.workflow_status)).length,distributed:items.filter(r=>["Distributed","Completed"].includes(r.workflow_status)).length,completed:items.filter(r=>r.workflow_status==="Completed").length};});
+      columns=[["Hijri Year",r=>r.year],["Category",r=>r.category],["Records",r=>r.count],["Total Amount",r=>amount(r.amount)],["Approved+",r=>r.approved],["Distributed+",r=>r.distributed],["Completed",r=>r.completed]];
+    }else if(type==="workflow_summary"){
+      const groups={};
+      records.forEach(r=>{const key=String(r.workflow_status||"Not Set");(groups[key]=groups[key]||[]).push(r);});
+      rows=Object.keys(groups).sort().map(status=>{const items=groups[status];return {status,count:items.length,amount:items.reduce((sum,r)=>sum+Number(r.amount||0),0)};});
+      columns=[["Workflow Status",r=>r.status],["Records",r=>r.count],["Total Amount",r=>amount(r.amount)]];
+    }else{
+      rows=records.slice().sort((a,b)=>new Date(a.source_created_at||0)-new Date(b.source_created_at||0));
+      columns=[["Mumin",r=>person(r)?.name||r.source_full_name||"Unlinked"],["ITS No.",r=>r.its_no],["Sabil No.",r=>r.sabil_no],["Category",r=>r.assistance_type],["Item / Support",r=>assistanceItem(r)],["Hijri Year",r=>r.hijri_year?r.hijri_year+" AH":"Not recorded"],["Status",r=>r.workflow_status||"Not Set"],["Applied",r=>date(r.applied_date)],["Approved",r=>date(r.approved_date)],["Distributed",r=>date(r.distributed_date)],["Completed",r=>date(r.completed_date)],["Amount",r=>amount(r.amount)],["Approval Remarks",r=>r.approval_remarks],["Notes",r=>r.notes&&r.notes!==r.assistance_item?r.notes:"—"]];
+    }
+    const totalAmount=records.reduce((sum,r)=>sum+Number(r.amount||0),0);
+    const filterText=[reportFilters.hijriYear?"Hijri Year: "+reportFilters.hijriYear+"H":"All Hijri Years",reportFilters.category?"Category: "+reportFilters.category.toUpperCase():"All Categories",reportFilters.workflowStatus?"Status: "+reportFilters.workflowStatus:"All Statuses",reportFilters.muminId?"Mumin: "+(person(records[0])?.name||"Selected Mumin"):"All Mumineen"].join(" · ");
+    const head="<th>#</th>"+columns.map(c=>"<th>"+esc(c[0])+"</th>").join("");
+    const body=rows.map((r,i)=>"<tr><td>"+(i+1)+"</td>"+columns.map(c=>"<td>"+esc(c[1](r))+"</td>").join("")+"</tr>").join("");
+    const css="@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#171717;background:#fff;font-size:10px}header{border-bottom:2px solid #b08a2e;padding-bottom:8px;margin-bottom:10px}h1{font-size:19px;margin:0 0 3px}.sub{font-size:11px;color:#555;margin:0}.meta{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #bbb;margin-bottom:10px;font-size:9px;color:#444}.stats{display:flex;gap:18px;margin:0 0 10px;padding:8px;background:#f4f0e7;border:1px solid #d5c7a3}.stats strong{font-size:12px}table{width:100%;border-collapse:collapse;font-size:9px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #aaa;padding:5px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eee}.foot{margin-top:10px;padding-top:6px;border-top:1px solid #bbb;color:#666;font-size:8px}";
+    const html="<!doctype html><html><head><meta charset='utf-8'><title>"+esc(title)+"</title><style>"+css+"</style></head><body><header><h1>Husaini Mohallah Database</h1><p class='sub'>Marafiq Module · "+esc(title)+"</p></header><div class='meta'><span>"+esc(filterText)+"</span><span>Printed: "+esc(new Date().toLocaleString())+"</span></div><div class='stats'><span><strong>"+records.length+"</strong> Assistance Records</span><span><strong>"+amount(totalAmount)+"</strong> Total Amount</span><span><strong>"+rows.length+"</strong> Report Rows</span></div><table><thead><tr>"+head+"</tr></thead><tbody>"+body+"</tbody></table><footer class='foot'>Marafiq Module · "+esc(title)+" · "+records.length+" source records</footer></body></html>";
     printHtml(title,html);
   }
   async function linkMumin() {
