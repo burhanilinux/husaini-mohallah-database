@@ -300,6 +300,23 @@ export default function MarafiqPage() {
     <div className="card" style={{padding:12,marginBottom:16,display:"flex",gap:8,flexWrap:"wrap"}}>
       {TABS.map(([id,label])=><button key={id} className={"btn btn-sm "+(tab===id?"btn-primary":"btn-ghost")} onClick={()=>{setTab(id);setSearch("");}}>{label}</button>)}
     </div>
+    {tab==="reports"&&<section className="marafiq-report-centre card">
+      <div className="marafiq-report-heading"><div><h3>Marafiq Report Centre</h3><p>Generate printable, filter-based assistance reports using live Marafiq records.</p></div><span className="marafiq-year-chip">Current Module Year · 1448H</span></div>
+      <div className="marafiq-report-filters">
+        <label>Report Type<select value={reportFilters.reportType} onChange={e=>setReportFilters(f=>({...f,reportType:e.target.value}))}><option value="assistance_register">Assistance Register</option><option value="rmm">RMM Assistance</option><option value="kaffaf">Kaffaf Assistance</option><option value="muvasaat">Muvasaat Assistance</option><option value="sector_assistance">Sector-wise Assistance</option><option value="mumin_history">Individual Mumin History</option><option value="hijri_summary">Hijri Year Summary</option><option value="workflow_summary">Workflow Status Summary</option></select></label>
+        <label>Hijri Year<select value={reportFilters.hijriYear} onChange={e=>setReportFilters(f=>({...f,hijriYear:e.target.value}))}><option value="">All Hijri Years</option>{hijriYearOptions.map(y=><option key={y} value={String(y)}>{y} AH</option>)}</select></label>
+        <label>Category<select value={reportFilters.category} onChange={e=>setReportFilters(f=>({...f,category:e.target.value}))}><option value="">All Categories</option><option value="rmm">RMM</option><option value="kaffaf">Kaffaf</option><option value="muvasaat">Muvasaat</option><option value="other">Other</option></select></label>
+        <label>Workflow Status<select value={reportFilters.workflowStatus} onChange={e=>setReportFilters(f=>({...f,workflowStatus:e.target.value}))}><option value="">All Statuses</option>{["Not Set","Applied","Under Review","Approved","Distributed","Completed"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+        <label className="marafiq-report-mumin">Mumin<select value={reportFilters.muminId} onChange={e=>setReportFilters(f=>({...f,muminId:e.target.value}))}><option value="">All Mumineen</option>{muminRows.slice().sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""))).map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select></label>
+      </div>
+      <div className="marafiq-report-summary">
+        <div><span>Matching Assistance</span><strong>{getMarafiqReportRows().length}</strong></div>
+        <div><span>Total Amount</span><strong>{getMarafiqReportRows().reduce((sum,r)=>sum+Number(r.amount||0),0).toLocaleString("en-IN",{maximumFractionDigits:2})}</strong></div>
+        <div><span>Report Rows</span><strong>{reportFilters.reportType==="sector_assistance"?new Set(getMarafiqReportRows().map(r=>String(linked(r.mumin_id)?.area_sector||"Not assigned"))).size:reportFilters.reportType==="hijri_summary"?new Set(getMarafiqReportRows().map(r=>String(r.hijri_year||"Not recorded")+"|"+assistanceCategory(r.assistance_type))).size:reportFilters.reportType==="workflow_summary"?new Set(getMarafiqReportRows().map(r=>r.workflow_status||"Not Set")).size:getMarafiqReportRows().length}</strong></div>
+      </div>
+      <div className="marafiq-report-actions"><button className="btn btn-ghost btn-sm" onClick={()=>setReportFilters({reportType:"assistance_register",hijriYear:"",category:"",workflowStatus:"",muminId:""})}>Reset Filters</button><button className="btn btn-primary" onClick={printMarafiqReport}>Generate Report / Print</button></div>
+      <p className="marafiq-report-note">Reports use the currently loaded Marafiq records. Financial totals include only amounts entered in Assistance records; blank amounts count as zero.</p>
+    </section>}
     {tab==="overview"&&<div className="marafiq-dashboard">
       <div className="marafiq-dashboard-heading">
         <div><h3>Marafiq Dashboard</h3><p>Live summary of linked Mumineen, assistance, sectors and recent activity.</p></div>
