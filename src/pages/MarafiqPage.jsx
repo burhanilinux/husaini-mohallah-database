@@ -80,6 +80,27 @@ export default function MarafiqPage() {
   function printMarafiq(target) {
     const escPrint=(value)=>String(value==null||value===""?"—":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
     const printedAt=new Date().toLocaleString();
+    if(target==="profile"){
+      if(!selectedMumin){window.alert("Open a Mumin profile before printing.");return;}
+      const profileFields=[
+        ["Mumin Name",selectedMumin.name],["ITS Number",selectedMumin.its_number||selectedMumin.its_id],["Sabil Number",selectedMumin.sabil_no],
+        ["Age",selectedMumin.age],["Gender",selectedMumin.gender],["Date of Birth",selectedMumin.dob],["Status",selectedMumin.status],
+        ["Mobile",selectedMumin.phone],["WhatsApp",selectedExtendedProfile?.whatsapp],["Email",selectedMumin.email],["Address",selectedMumin.address],
+        ["Sector",selectedMumin.area_sector],["City",selectedExtendedProfile?.city],["Vatan",selectedExtendedProfile?.vatan],["Nationality",selectedExtendedProfile?.nationality],
+        ["Occupation",selectedExtendedProfile?.occupation],["Sub-occupation",selectedExtendedProfile?.subOccupation],["Qualification",selectedExtendedProfile?.qualification],
+        ["Languages",selectedExtendedProfile?.languages],["Hunars",selectedExtendedProfile?.hunars],["Marital Status",selectedExtendedProfile?.maritalStatus],
+        ["Blood Group",selectedExtendedProfile?.bloodGroup],["Misaq",selectedExtendedProfile?.misaq],["Ashara Mubaraka",selectedExtendedProfile?.asharaMubaraka],
+        ["Housing",selectedExtendedProfile?.housing],["Type of House",selectedExtendedProfile?.typeOfHouse],["School / Institute",selectedMumin.school_institute]
+      ];
+      const detailRows=profileFields.map(([label,value])=>"<tr><th>"+escPrint(label)+"</th><td>"+escPrint(value)+"</td></tr>").join("");
+      const assistanceRows=selectedAssistance.length?selectedAssistance.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+escPrint(r.assistance_type)+"</td><td>"+escPrint(assistanceItem(r))+"</td><td>"+escPrint(r.hijri_year?r.hijri_year+" AH":r.year)+"</td><td>"+escPrint(r.amount==null?"—":Number(r.amount).toLocaleString())+"</td><td>"+escPrint(r.notes&&r.notes!==r.assistance_item?r.notes:"—")+"</td><td>"+escPrint(date(r.source_created_at))+"</td></tr>").join(""):"<tr><td colspan='7'>No assistance records.</td></tr>";
+      const fileRows=selectedFiles.length?selectedFiles.map((file,i)=>"<tr><td>"+(i+1)+"</td><td>"+escPrint(file.file_name)+"</td><td>"+escPrint(file.category)+"</td><td>"+escPrint(file.file_type)+"</td><td>"+escPrint(file.file_size?Math.round(file.file_size/1024)+" KB":"—")+"</td></tr>").join(""):"<tr><td colspan='5'>No attached files.</td></tr>";
+      const photo=selectedPhotoUrl?"<img class='photo' src='"+escPrint(selectedPhotoUrl)+"' alt='Mumin profile photo'>":"";
+      const css="@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#171717;background:#fff;font-size:10px}header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #b08a2e;padding-bottom:9px;margin-bottom:12px}.photo{width:76px;height:76px;object-fit:cover;border:1px solid #bbb;border-radius:5px}h1{font-size:19px;margin:0 0 4px}.sub{font-size:10px;color:#555;margin:0}.meta{font-size:9px;color:#555;margin:8px 0 12px}h2{font-size:13px;margin:15px 0 6px;color:#6c531a}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #aaa;padding:5px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f1eee7;font-weight:700}.details th{width:29%}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.foot{margin-top:12px;padding-top:6px;border-top:1px solid #bbb;font-size:8px;color:#666}";
+      const html="<!doctype html><html><head><meta charset='utf-8'><title>"+escPrint(selectedMumin.name||"Mumin Profile")+"</title><style>"+css+"</style></head><body><header>"+photo+"<div><h1>Husaini Mohallah Database</h1><p class='sub'>Marafiq Module · Mumin Profile</p><p class='sub'>"+escPrint(selectedMumin.name||"")+"</p></div></header><div class='meta'>Printed: "+escPrint(printedAt)+" · ITS: "+escPrint(selectedMumin.its_number||selectedMumin.its_id)+" · Sabil: "+escPrint(selectedMumin.sabil_no)+"</div><h2>Mumin Details</h2><table class='details'><tbody>"+detailRows+"</tbody></table><h2>Marafiq Assistance History ("+selectedAssistance.length+")</h2><table><thead><tr><th>#</th><th>Category</th><th>Item / Support</th><th>Year</th><th>Amount</th><th>Notes</th><th>Date</th></tr></thead><tbody>"+assistanceRows+"</tbody></table><h2>Attached Files ("+selectedFiles.length+")</h2><table><thead><tr><th>#</th><th>File Name</th><th>Category</th><th>File Type</th><th>Size</th></tr></thead><tbody>"+fileRows+"</tbody></table><footer class='foot'>Marafiq Module · Mumin Profile · "+escPrint(selectedMumin.name||"")+"</footer></body></html>";
+      printHtml("Mumin Profile",html);
+      return;
+    }
     let title="",subtitle="",columns=[],records=[],groupFor=null;
     if(target==="list"){
       title="Marafiq Mumineen";
