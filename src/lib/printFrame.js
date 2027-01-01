@@ -7,7 +7,12 @@ import "../printFrame.css";
 // the page. Print CSS (printFrame.css) hides everything except the preview.
 // This works in browsers and installed PWAs (iOS + Android), where
 // iframe.contentWindow.print() is unreliable.
-var overlayEl = null, keyHandler = null, pageStyleEl = null;
+/** @type {(HTMLDivElement & { __printHtml?: string, __printTitle?: string }) | null} */
+var overlayEl = null;
+/** @type {((event: KeyboardEvent) => void) | null} */
+var keyHandler = null;
+/** @type {HTMLStyleElement | null} */
+var pageStyleEl = null;
 
 
 /** @returns {boolean} */
