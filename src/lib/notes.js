@@ -8,6 +8,11 @@ import { sbGet, sbInsert, sbUpdate, sbDelete } from "./supabase.js";
 export { nowStamp, splitStamp, stampNote, noteLines } from "./noteText.ts";
 
 // kind: "mumin" (id = mumin_data.id) or "family" (id = families.family_id)
+/**
+ * @param {"mumin" | "family"} kind
+ * @param {string | number | null | undefined} id
+ * @param {boolean} enabled
+ */
 export function useRecordNotes(kind, id, enabled) {
   var [notes, setNotes] = useState([]);
   var [loading, setLoading] = useState(false);
