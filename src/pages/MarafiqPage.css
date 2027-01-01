@@ -108,3 +108,12 @@
 .marafiq-profile-timeline strong{font-size:13px;color:#e5e7eb}
 .marafiq-profile-timeline time,.marafiq-profile-timeline small{font-size:10px;color:#9ca3af}
 .marafiq-profile-timeline p{font-size:12px;color:#cbd5e1;margin:6px 0;overflow-wrap:anywhere}
+
+
+/* Marafiq Report Centre print-preview spacing and action layout. */
+.marafiq-report-actions{align-items:center;gap:12px;padding-top:18px;margin-top:18px}
+.marafiq-report-actions .btn{min-height:40px;padding:10px 16px}
+.marafiq-report-note{margin-top:16px;line-height:1.65}
+@media print{
+  .marafiq-report-centre{padding:0!important;margin:0!important}
+}
