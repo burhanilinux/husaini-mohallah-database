@@ -216,19 +216,37 @@ export default function MarafiqPage() {
     </div>
     {error&&<div className="err-banner" role="alert">{error}</div>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:12,marginBottom:20}}>
-      {[["Mumin links",19],["Assistance",total("assistance")],["Sectors",total("sectors")],["Occupations",total("occupations")],["Files",total("files")],["Activity",total("activity")]].map(([label,value])=><div className="card" key={label} style={{padding:16}}><div style={{fontSize:11,color:"#8b929e"}}>{label}</div><div style={{fontSize:25,fontWeight:700,color:"#e2d9c9",marginTop:5}}>{loading?"…":value}</div></div>)}
+      {[["Mumin links",marafiqMuminIds.length],["Assistance",total("assistance")],["Sectors",total("sectors")],["Occupations",total("occupations")],["Files",total("files")],["Activity",total("activity")]].map(([label,value])=><div className="card" key={label} style={{padding:16}}><div style={{fontSize:11,color:"#8b929e"}}>{label}</div><div style={{fontSize:25,fontWeight:700,color:"#e2d9c9",marginTop:5}}>{loading?"…":value}</div></div>)}
     </div>
     <div className="card" style={{padding:12,marginBottom:16,display:"flex",gap:8,flexWrap:"wrap"}}>
       {TABS.map(([id,label])=><button key={id} className={"btn btn-sm "+(tab===id?"btn-primary":"btn-ghost")} onClick={()=>{setTab(id);setSearch("");}}>{label}</button>)}
     </div>
-    {tab==="overview"&&<div className="card" style={{padding:22}}>
-      <h3 style={{marginTop:0,color:"#e2d9c9"}}>Migration overview</h3>
-      <p style={{color:"#9ca3af",lineHeight:1.7}}>Husaini Mumin Data remains the single source of truth for Mumin profiles. Marafiq records reference those profiles through the linked Husaini Mumin ID. The original Umoor Marafiq Burhaniyah document area remains a separate module.</p>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
-        <div><strong>Assistance records</strong><div style={{color:"#9ca3af"}}>{total("assistance")} imported; 2 still need Mumin reconciliation.</div></div>
-        <div><strong>File records</strong><div style={{color:"#9ca3af"}}>{total("files")} metadata rows are linked to copied files. All 33 storage objects were checksum-verified, including 2 standalone files without metadata rows.</div></div>
-        <div><strong>Activity history</strong><div style={{color:"#9ca3af"}}>{total("activity")} imported; some source events have no Mumin reference.</div></div>
+    {tab==="overview"&&<div className="marafiq-dashboard">
+      <div className="marafiq-dashboard-heading">
+        <div><h3>Marafiq Dashboard</h3><p>Live summary of linked Mumineen, assistance, sectors and recent activity.</p></div>
+        <span className="marafiq-year-chip">Hijri Year · 1448H</span>
       </div>
+      <div className="marafiq-dashboard-stats">
+        <div className="marafiq-stat"><span>Linked Mumineen</span><strong>{loading?"…":muminRows.length}</strong><small>Husaini Mumin profiles linked to Marafiq</small></div>
+        <div className="marafiq-stat"><span>Assistance Records</span><strong>{loading?"…":total("assistance")}</strong><small>All recorded assistance entries</small></div>
+        <div className="marafiq-stat"><span>1448H Assistance</span><strong>{loading?"…":(data.assistance||[]).filter(r=>Number(r.hijri_year)===1448).length}</strong><small>Entries assigned to the current module year</small></div>
+        <div className="marafiq-stat"><span>Sectors</span><strong>{loading?"…":total("sectors")}</strong><small>Configured Marafiq sectors</small></div>
+        <div className="marafiq-stat"><span>Attached Files</span><strong>{loading?"…":total("files")}</strong><small>File metadata records</small></div>
+      </div>
+      <div className="marafiq-dashboard-grid">
+        <section className="marafiq-dashboard-panel">
+          <h4>Assistance by Category</h4>
+          {["rmm","kaffaf","muvasaat","other"].map(key=>{const count=(data.assistance||[]).filter(r=>assistanceCategory(r.assistance_type)===key).length;const label=key==="rmm"?"RMM":key==="kaffaf"?"Kaffaf":key==="muvasaat"?"Muvasaat":"Other";const pct=total("assistance")?Math.round(count/total("assistance")*100):0;return <div className="marafiq-breakdown-row" key={key}><div><span>{label}</span><strong>{count}</strong></div><div className="marafiq-breakdown-track"><i style={{width:pct+"%"}}/></div></div>;})}
+        </section>
+        <section className="marafiq-dashboard-panel">
+          <h4>Sector-wise Mumineen</h4>
+          {(()=>{const counts=muminRows.reduce((acc,m)=>{const key=String(m.area_sector||"Not assigned").trim()||"Not assigned";acc[key]=(acc[key]||0)+1;return acc;},{});const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));return entries.length?entries.map(([name,count])=><div className="marafiq-sector-row" key={name}><span>{name}</span><strong>{count}</strong></div>):<p className="marafiq-empty">No linked Mumineen yet.</p>;})()}
+        </section>
+      </div>
+      <section className="marafiq-dashboard-panel marafiq-recent-panel">
+        <div className="marafiq-panel-heading"><h4>Recent Activity</h4><span>{Math.min(8,total("activity"))} latest entries</span></div>
+        {(data.activity||[]).slice().sort((a,b)=>new Date(b.source_created_at||0)-new Date(a.source_created_at||0)).slice(0,8).length? (data.activity||[]).slice().sort((a,b)=>new Date(b.source_created_at||0)-new Date(a.source_created_at||0)).slice(0,8).map(item=><div className="marafiq-activity-row" key={item.id}><div><strong>{fmt(item.action)}</strong><span>{linked(item.mumin_id)?.name||"Marafiq record"}{item.performed_by?" · "+item.performed_by:""}</span></div><time>{date(item.source_created_at)}</time></div>):<p className="marafiq-empty">No activity has been recorded yet.</p>}
+      </section>
     </div>}
     {selectedMumin&&tab==="mumineen"&&<div className="card marafiq-profile-print-area" style={{padding:20,marginTop:16}}>
       <div className="marafiq-print-heading"><h2>Mumin Profile — {selectedMumin.name}</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
