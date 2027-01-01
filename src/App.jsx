@@ -28,7 +28,6 @@ import { TrashModal } from "./modals/TrashModal.jsx";
 import { MuminPreview } from "./modals/MuminPreview.jsx";
 import { Lightbox } from "./modals/Lightbox.jsx";
 const SurveyManagementPage = lazy(() => import("./pages/SurveyManagementPage.jsx").then((module) => ({ default: module.SurveyManagementPage })));
-const UmbPage = lazy(() => import("./pages/UmbPage.jsx").then((module) => ({ default: module.UmbPage })));
 const UmoorPage = lazy(() => import("./pages/UmoorPage.jsx").then((module) => ({ default: module.UmoorPage })));
 const FmbPage = lazy(() => import("./pages/fmb/FmbPage.jsx"));
 const MarafiqPage = lazy(() => import("./pages/MarafiqPage.jsx"));
@@ -49,7 +48,6 @@ function ActivePage() {
     case "vajebaat": return <VajebaatPage />;
     case "survey-management": return <SurveyManagementPage />;
     case "marafiq": return <MarafiqPage />;
-    case "umb": return <UmbPage />;
     case "umoor": return <UmoorPage />;
     case "fmb": return <FmbPage />;
     default: return <Dashboard />;
