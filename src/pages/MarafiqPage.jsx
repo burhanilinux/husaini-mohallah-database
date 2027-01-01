@@ -167,7 +167,7 @@ export default function MarafiqPage() {
     if(!m || !assistanceForm.assistance_type.trim() || !String(assistanceForm.hijri_year||"").trim()){setError("Select a Mumin, assistance type and Hijri year.");return;}
     setSavingEntry(true);
     try {
-      await sbInsert("marafiq_assistance_records",{id:crypto.randomUUID(),mumin_id:m.id,its_no:String(m.its_number||m.its_id||""),source_full_name:m.name||"",sabil_no:m.sabil_no||"",assistance_type:assistanceForm.assistance_type,assistance_item:assistanceForm.assistance_item.trim()||null,year:Number(assistanceForm.year),hijri_year:Number(assistanceForm.hijri_year),amount:assistanceForm.amount===""?null:Number(assistanceForm.amount),notes:assistanceForm.notes||null,workflow_status:"Applied",applied_date:new Date().toISOString().slice(0,10),source_created_at:new Date().toISOString()});
+      await sbInsert("marafiq_assistance_records",{id:crypto.randomUUID(),mumin_id:m.id,its_no:String(m.its_number||m.its_id||""),source_full_name:m.name||"",sabil_no:m.sabil_no||"",assistance_type:assistanceForm.assistance_type,assistance_item:assistanceForm.assistance_item.trim()||null,year:Number(assistanceForm.year),hijri_year:Number(assistanceForm.hijri_year),amount:assistanceForm.amount===""?null:Number(assistanceForm.amount),notes:assistanceForm.notes||null,workflow_status:"Applied",applied_date:(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})(),source_created_at:new Date().toISOString()});
       setAssistanceForm({mumin_id:"",assistance_type:"rmm",assistance_item:"",year:new Date().getFullYear(),hijri_year:"1448",amount:"",notes:""});setAssistanceMuminSearch("");setShowAssistanceForm(false);await load();
     } catch(err){setError(err.message||"Could not save assistance record.");}
     finally{setSavingEntry(false);}
@@ -178,7 +178,7 @@ export default function MarafiqPage() {
     setWorkflowForm({workflow_status:record.workflow_status||"Not Set",applied_date:record.applied_date||"",reviewed_date:record.reviewed_date||"",approved_date:record.approved_date||"",distributed_date:record.distributed_date||"",completed_date:record.completed_date||"",approval_remarks:record.approval_remarks||""});
   }
   function changeWorkflowStatus(nextStatus) {
-    const today=new Date().toISOString().slice(0,10);
+    const d=new Date(); const today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
     setWorkflowForm(current=>{
       const next={...current,workflow_status:nextStatus};
       const dateField={"Applied":"applied_date","Under Review":"reviewed_date","Approved":"approved_date","Distributed":"distributed_date","Completed":"completed_date"}[nextStatus];
