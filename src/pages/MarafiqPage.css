@@ -95,3 +95,16 @@
 .marafiq-report-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
 .marafiq-report-note{font-size:11px;color:#8d96a4;margin:12px 0 0;line-height:1.5}
 @media(max-width:600px){.marafiq-report-centre{padding:14px}.marafiq-report-mumin{grid-column:span 1}.marafiq-report-actions button{flex:1}}
+
+
+.marafiq-profile-history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.marafiq-profile-history-grid>div{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:rgba(255,255,255,.025)}
+.marafiq-profile-history-grid span{font-size:11px;color:#aeb4bf}
+.marafiq-profile-history-grid strong{font-size:16px;color:#e2d9c9}
+.marafiq-profile-history-grid small{font-size:11px;color:#9ca3af}
+.marafiq-profile-timeline{display:flex;flex-direction:column;gap:9px}
+.marafiq-profile-timeline>div{border-left:2px solid rgba(201,168,76,.55);padding:8px 12px;background:rgba(255,255,255,.025);border-radius:0 8px 8px 0}
+.marafiq-profile-timeline>div>div{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.marafiq-profile-timeline strong{font-size:13px;color:#e5e7eb}
+.marafiq-profile-timeline time,.marafiq-profile-timeline small{font-size:10px;color:#9ca3af}
+.marafiq-profile-timeline p{font-size:12px;color:#cbd5e1;margin:6px 0;overflow-wrap:anywhere}
