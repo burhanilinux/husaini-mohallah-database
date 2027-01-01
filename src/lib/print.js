@@ -13,6 +13,7 @@ function openPrint(title, bodyHtml) {
 }
 
 // ── Individual Mumin record ────────────────────────────────────────
+/** @returns {void} */
 export function printMumin(m, sabilFamily, sectorInfo) {
   var sc = (m.status || "active").toLowerCase();
   var today = formatPrintDate(new Date());
@@ -57,6 +58,7 @@ export function printMumin(m, sabilFamily, sectorInfo) {
 }
 
 // ── ID Card ───────────────────────────────────────────────────────
+/** @returns {void} */
 export function printIdCard(m, sabilFamily, sectorInfo) {
   var initial = esc((m.name || "?").trim().charAt(0).toUpperCase());
   var photoHtml = m.photo_url
@@ -98,6 +100,7 @@ export function printIdCard(m, sabilFamily, sectorInfo) {
 }
 
 // ── Umoor File record ─────────────────────────────────────────────
+/** @returns {void} */
 export function printFile(f, atts) {
   var sc = (f.status || "active").toLowerCase();
   var today = formatPrintDate(new Date());
@@ -138,6 +141,7 @@ export function printFile(f, atts) {
 }
 // ── Sector details (Masool / Musaid) ──────────────────────────────
 // sectors: [{ name, masoolName, masoolPhone, memberCount, subs: [{ name, musaidName, musaidPhone, memberCount }] }]
+/** @returns {void} */
 export function printSectorDetails(sectors, title) {
   var today = formatPrintDate(new Date());
   var extra = "<style>table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #ddd;padding:7px 10px;text-align:left;font-size:12px}th{background:#faf7ef;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#777}.sector-block{page-break-after:always;margin-bottom:30px}.sector-block:last-of-type{page-break-after:auto}</style>";
