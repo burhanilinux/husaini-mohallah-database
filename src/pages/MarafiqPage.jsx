@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAppContext } from "../context/AppContext.jsx";
-import { sbGet, sbInsert, sbDeleteWhere } from "../lib/supabase.js";
+import { sbGet, sbInsert, sbUpdate, sbDeleteWhere } from "../lib/supabase.js";
 import { getMarafiqFileUrl, downloadMarafiqFile, uploadMarafiqFile } from "../lib/marafiqFiles.js";
 import "./MarafiqPage.css";
 import { usePhotoUrl } from "../lib/usePhotoUrl.js";
@@ -11,7 +11,7 @@ const TABS = [
   ["overview","Overview"],["mumineen","Mumineen"],["assistance","Assistance"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
 ];
 const TABLES = {
-  assistance: ["marafiq_assistance_records","id,its_no,source_full_name,sabil_no,assistance_type,assistance_item,year,hijri_year,amount,notes,source_created_at,mumin_id"],
+  assistance: ["marafiq_assistance_records","id,its_no,source_full_name,sabil_no,assistance_type,assistance_item,year,hijri_year,amount,notes,source_created_at,mumin_id,workflow_status,applied_date,reviewed_date,approved_date,distributed_date,completed_date,approval_remarks,updated_at"],
   sectors: ["marafiq_sectors","id,name,masool,source_created_at"],
   occupations: ["marafiq_occupations","id,name,source_created_at"],
   files: ["marafiq_files","id,file_name,file_type,file_size,category,migration_status,migration_note,source_created_at,mumin_id,storage_path"],
@@ -29,7 +29,7 @@ export default function MarafiqPage() {
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [search,setSearch]=useState("");
-  const [assistanceFilters,setAssistanceFilters]=useState({hijriYear:"",category:""});
+  const [assistanceFilters,setAssistanceFilters]=useState({hijriYear:"",category:"",workflowStatus:""});
   const [marafiqMuminIds,setMarafiqMuminIds]=useState([]);
   const [selectedMumin,setSelectedMumin]=useState(null);
   const app = useAppContext();
@@ -39,6 +39,8 @@ export default function MarafiqPage() {
   const [assistanceMuminSearch,setAssistanceMuminSearch]=useState("");
   const [showAssistanceForm,setShowAssistanceForm]=useState(false);
   const [assistanceForm,setAssistanceForm]=useState({mumin_id:"",assistance_type:"rmm",assistance_item:"",year:new Date().getFullYear(),hijri_year:"1448",amount:"",notes:""});
+  const [workflowRecordId,setWorkflowRecordId]=useState("");
+  const [workflowForm,setWorkflowForm]=useState({workflow_status:"Applied",applied_date:"",reviewed_date:"",approved_date:"",distributed_date:"",completed_date:"",approval_remarks:""});
   const [showSimpleForm,setShowSimpleForm]=useState(false);
   const [simpleForm,setSimpleForm]=useState({name:"",masool:""});
   const [fileForm,setFileForm]=useState({mumin_id:"",category:"general"});
@@ -66,7 +68,7 @@ export default function MarafiqPage() {
   const muminRows=mumineen.filter(m=>marafiqMuminIds.includes(String(m.id)));
   const filtered=tab==="mumineen" ? muminRows.filter(m=>JSON.stringify(m).toLowerCase().includes(search.toLowerCase())) : rows.filter(row=>JSON.stringify(row).toLowerCase().includes(search.toLowerCase()));
   const hijriYearOptions=[...new Set((data.assistance||[]).map(r=>r.hijri_year).filter(v=>v!==null&&v!==undefined&&v!=="").map(Number))].sort((a,b)=>b-a);
-  const displayedRows=tab==="assistance" ? filtered.filter(r=>(!assistanceFilters.hijriYear||(assistanceFilters.hijriYear==="__unset"?(r.hijri_year==null||r.hijri_year===""):String(r.hijri_year)===assistanceFilters.hijriYear))&&(!assistanceFilters.category||assistanceCategory(r.assistance_type)===assistanceFilters.category)) : filtered;
+  const displayedRows=tab==="assistance" ? filtered.filter(r=>(!assistanceFilters.hijriYear||(assistanceFilters.hijriYear==="__unset"?(r.hijri_year==null||r.hijri_year===""):String(r.hijri_year)===assistanceFilters.hijriYear))&&(!assistanceFilters.category||assistanceCategory(r.assistance_type)===assistanceFilters.category)&&(!assistanceFilters.workflowStatus||(r.workflow_status||"Not Set")===assistanceFilters.workflowStatus)) : filtered;
   const selectedFiles=selectedMumin ? (data.files||[]).filter(file=>String(file.mumin_id)===String(selectedMumin.id)) : [];
   const selectedAssistance=selectedMumin ? (data.assistance||[]).filter(record=>String(record.mumin_id)===String(selectedMumin.id)) : [];
   const selectedPhotoUrl=usePhotoUrl(selectedMumin?.photo_url);
@@ -112,7 +114,7 @@ export default function MarafiqPage() {
       title="Marafiq Assistance";
       subtitle="Assistance Register";
       records=displayedRows.slice();
-      columns=[["mumin","Mumin Name",r=>linked(r.mumin_id)?.name||r.source_full_name||"Unlinked"],["its","ITS No.",r=>r.its_no],["sabil","Sabil No.",r=>r.sabil_no],["type","Assistance Category",r=>r.assistance_type],["item","Item / Support",r=>assistanceItem(r)],["hijri","Hijri Year",r=>r.hijri_year?r.hijri_year+" AH":"Not recorded"],["amount","Amount",r=>r.amount==null?"—":Number(r.amount).toLocaleString()],["notes","Notes",r=>r.notes&&r.notes!==r.assistance_item?r.notes:"—"],["date","Date",r=>date(r.source_created_at)]];
+      columns=[["mumin","Mumin Name",r=>linked(r.mumin_id)?.name||r.source_full_name||"Unlinked"],["its","ITS No.",r=>r.its_no],["sabil","Sabil No.",r=>r.sabil_no],["type","Assistance Category",r=>r.assistance_type],["item","Item / Support",r=>assistanceItem(r)],["hijri","Hijri Year",r=>r.hijri_year?r.hijri_year+" AH":"Not recorded"],["status","Workflow Status",r=>r.workflow_status||"Not Set"],["applied","Applied",r=>date(r.applied_date)],["approved","Approved",r=>date(r.approved_date)],["distributed","Distributed",r=>date(r.distributed_date)],["completed","Completed",r=>date(r.completed_date)],["amount","Amount",r=>r.amount==null?"—":Number(r.amount).toLocaleString()],["remarks","Approval Remarks",r=>r.approval_remarks||"—"],["notes","Notes",r=>r.notes&&r.notes!==r.assistance_item?r.notes:"—"],["date","Created",r=>date(r.source_created_at)]];
       groupFor=r=>String(r.assistance_type||"Other").trim()||"Other";
     }else{
       title="Marafiq "+tab.charAt(0).toUpperCase()+tab.slice(1);
@@ -165,10 +167,35 @@ export default function MarafiqPage() {
     if(!m || !assistanceForm.assistance_type.trim() || !String(assistanceForm.hijri_year||"").trim()){setError("Select a Mumin, assistance type and Hijri year.");return;}
     setSavingEntry(true);
     try {
-      await sbInsert("marafiq_assistance_records",{id:crypto.randomUUID(),mumin_id:m.id,its_no:String(m.its_number||m.its_id||""),source_full_name:m.name||"",sabil_no:m.sabil_no||"",assistance_type:assistanceForm.assistance_type,assistance_item:assistanceForm.assistance_item.trim()||null,year:Number(assistanceForm.year),hijri_year:Number(assistanceForm.hijri_year),amount:assistanceForm.amount===""?null:Number(assistanceForm.amount),notes:assistanceForm.notes||null,source_created_at:new Date().toISOString()});
+      await sbInsert("marafiq_assistance_records",{id:crypto.randomUUID(),mumin_id:m.id,its_no:String(m.its_number||m.its_id||""),source_full_name:m.name||"",sabil_no:m.sabil_no||"",assistance_type:assistanceForm.assistance_type,assistance_item:assistanceForm.assistance_item.trim()||null,year:Number(assistanceForm.year),hijri_year:Number(assistanceForm.hijri_year),amount:assistanceForm.amount===""?null:Number(assistanceForm.amount),notes:assistanceForm.notes||null,workflow_status:"Applied",applied_date:(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})(),source_created_at:new Date().toISOString()});
       setAssistanceForm({mumin_id:"",assistance_type:"rmm",assistance_item:"",year:new Date().getFullYear(),hijri_year:"1448",amount:"",notes:""});setAssistanceMuminSearch("");setShowAssistanceForm(false);await load();
     } catch(err){setError(err.message||"Could not save assistance record.");}
     finally{setSavingEntry(false);}
+  }
+
+  function openWorkflowEditor(record) {
+    setWorkflowRecordId(record.id);
+    setWorkflowForm({workflow_status:record.workflow_status||"Not Set",applied_date:record.applied_date||"",reviewed_date:record.reviewed_date||"",approved_date:record.approved_date||"",distributed_date:record.distributed_date||"",completed_date:record.completed_date||"",approval_remarks:record.approval_remarks||""});
+  }
+  function changeWorkflowStatus(nextStatus) {
+    const d=new Date(); const today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+    setWorkflowForm(current=>{
+      const next={...current,workflow_status:nextStatus};
+      const dateField={"Applied":"applied_date","Under Review":"reviewed_date","Approved":"approved_date","Distributed":"distributed_date","Completed":"completed_date"}[nextStatus];
+      if(dateField&&!next[dateField]) next[dateField]=today;
+      return next;
+    });
+  }
+  async function saveAssistanceWorkflow(e) {
+    e.preventDefault();
+    if(!workflowRecordId)return;
+    setSavingEntry(true);
+    try {
+      await sbUpdate("marafiq_assistance_records",workflowRecordId,{...workflowForm,updated_at:new Date().toISOString()});
+      setWorkflowRecordId("");
+      await load();
+    } catch(err) {setError(err.message||"Could not update assistance workflow.");}
+    finally {setSavingEntry(false);}
   }
   async function saveSimple(e) {
     e.preventDefault();
@@ -311,22 +338,34 @@ export default function MarafiqPage() {
         {canEdit&&tab==="files"&&<button className="btn btn-primary btn-sm" onClick={()=>setShowSimpleForm(v=>!v)}>+ Upload Attachment</button>}
         <button className="btn btn-ghost btn-sm" onClick={()=>printMarafiq("table")}>Print {tab}</button>
       </div>
+      {workflowRecordId&&tab==="assistance"&&<form className="marafiq-entry-panel marafiq-workflow-form no-print" onSubmit={saveAssistanceWorkflow}>
+        <div className="marafiq-workflow-title"><strong>Update Assistance Workflow</strong><span>{(()=>{const r=(data.assistance||[]).find(x=>String(x.id)===String(workflowRecordId));return r?(linked(r.mumin_id)?.name||r.source_full_name||"Assistance record")+(r.its_no?" · ITS "+r.its_no:""):"Selected assistance record";})()}</span></div>
+        <label>Workflow Status<select value={workflowForm.workflow_status} onChange={e=>changeWorkflowStatus(e.target.value)}>{["Not Set","Applied","Under Review","Approved","Distributed","Completed"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+        <label>Application Date<input type="date" value={workflowForm.applied_date} onChange={e=>setWorkflowForm(f=>({...f,applied_date:e.target.value}))}/></label>
+        <label>Review Date<input type="date" value={workflowForm.reviewed_date} onChange={e=>setWorkflowForm(f=>({...f,reviewed_date:e.target.value}))}/></label>
+        <label>Approval Date<input type="date" value={workflowForm.approved_date} onChange={e=>setWorkflowForm(f=>({...f,approved_date:e.target.value}))}/></label>
+        <label>Distribution Date<input type="date" value={workflowForm.distributed_date} onChange={e=>setWorkflowForm(f=>({...f,distributed_date:e.target.value}))}/></label>
+        <label>Completion Date<input type="date" value={workflowForm.completed_date} onChange={e=>setWorkflowForm(f=>({...f,completed_date:e.target.value}))}/></label>
+        <label className="marafiq-wide">Approval / Review Remarks<textarea value={workflowForm.approval_remarks} onChange={e=>setWorkflowForm(f=>({...f,approval_remarks:e.target.value}))} placeholder="Record decision, approval notes or follow-up details…"/></label>
+        <div className="marafiq-workflow-actions"><button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Saving…":"Save Workflow"}</button><button type="button" className="btn btn-ghost btn-sm" onClick={()=>setWorkflowRecordId("")}>Cancel</button></div>
+      </form>}
       {showAssistanceForm&&tab==="assistance"&&<form className="marafiq-entry-panel no-print" onSubmit={saveAssistance}><label>Search Mumin<input value={assistanceMuminSearch} onChange={e=>setAssistanceMuminSearch(e.target.value)} placeholder="Search name, ITS or Sabil number…"/></label><label>Matching Mumineen<select required value={assistanceForm.mumin_id} onChange={e=>setAssistanceForm(f=>({...f,mumin_id:e.target.value}))}><option value="">Choose Mumin…</option>{assistanceMuminOptions.map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select></label><label>Assistance Type<select required value={assistanceForm.assistance_type} onChange={e=>setAssistanceForm(f=>({...f,assistance_type:e.target.value}))}><option value="kaffaf">Kaffaf</option><option value="tanzeem-muvasaat">Tanzeem Muvasaat</option><option value="rmm">Rafe’ Mustawaa Ma’ishat al-Mumineen (RMM)</option></select></label><label>Item / Support<input value={assistanceForm.assistance_item} onChange={e=>setAssistanceForm(f=>({...f,assistance_item:e.target.value}))} placeholder="e.g. Washing Machine, Refrigerator, Sewing Machine"/></label><label>Hijri Year<input type="number" min="1300" max="1600" required placeholder="e.g. 1448" value={assistanceForm.hijri_year} onChange={e=>setAssistanceForm(f=>({...f,hijri_year:e.target.value}))}/></label><label>Amount<input type="number" min="0" step="0.01" value={assistanceForm.amount} onChange={e=>setAssistanceForm(f=>({...f,amount:e.target.value}))}/></label><label className="marafiq-wide">Notes<textarea value={assistanceForm.notes} onChange={e=>setAssistanceForm(f=>({...f,notes:e.target.value}))}/></label><button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Saving…":"Save Assistance"}</button></form>}
       {showSimpleForm&&(tab==="sectors"||tab==="occupations")&&<form className="marafiq-entry-panel no-print" onSubmit={saveSimple}><label>{tab==="sectors"?"Sector Name":"Occupation Name"}<input required value={simpleForm.name} onChange={e=>setSimpleForm(f=>({...f,name:e.target.value}))}/></label>{tab==="sectors"&&<label>Masool<input value={simpleForm.masool} onChange={e=>setSimpleForm(f=>({...f,masool:e.target.value}))}/></label>}<button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Saving…":"Save"}</button></form>}
       {showSimpleForm&&tab==="files"&&<form className="marafiq-entry-panel no-print" onSubmit={saveAttachedFile}><label>Mumin<select required value={fileForm.mumin_id} onChange={e=>setFileForm(f=>({...f,mumin_id:e.target.value}))}><option value="">Select Mumin…</option>{muminRows.map(m=><option key={m.id} value={m.id}>{m.name} · ITS {m.its_number||m.its_id||"—"}</option>)}</select></label><label>Category<select value={fileForm.category} onChange={e=>setFileForm(f=>({...f,category:e.target.value}))}><option value="general">General</option><option value="identity">Identity</option><option value="assistance">Assistance</option><option value="medical">Medical</option><option value="other">Other</option></select></label><label className="marafiq-wide">File<input name="marafiq-upload" type="file" required/></label><button className="btn btn-primary btn-sm" disabled={savingEntry}>{savingEntry?"Uploading…":"Upload & Save"}</button></form>}
       {tab==="assistance"&&<div className="marafiq-actions no-print" style={{margin:"12px 0",display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}}>
         <label>Hijri Year<select value={assistanceFilters.hijriYear} onChange={e=>setAssistanceFilters(f=>({...f,hijriYear:e.target.value}))}><option value="">All Hijri Years</option>{hijriYearOptions.map(y=><option key={y} value={String(y)}>{y} AH</option>)}<option value="__unset">Hijri year not recorded</option></select></label>
         <label>Assistance Category<select value={assistanceFilters.category} onChange={e=>setAssistanceFilters(f=>({...f,category:e.target.value}))}><option value="">All Categories</option><option value="rmm">RMM</option><option value="kaffaf">Kaffaf</option><option value="muvasaat">Muvasaat</option><option value="other">Other</option></select></label>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setAssistanceFilters({hijriYear:"",category:""})}>Clear filters</button>
+        <label>Workflow Status<select value={assistanceFilters.workflowStatus} onChange={e=>setAssistanceFilters(f=>({...f,workflowStatus:e.target.value}))}><option value="">All Workflow Statuses</option>{["Not Set","Applied","Under Review","Approved","Distributed","Completed"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setAssistanceFilters({hijriYear:"",category:"",workflowStatus:""})}>Clear filters</button>
       </div>}
       <div style={{display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginBottom:14}}>
         <strong style={{color:"#e2d9c9",textTransform:"capitalize"}}>{tab} ({displayedRows.length})</strong>
         <input className="no-print" value={search} onChange={e=>setSearch(e.target.value)} placeholder={"Search "+tab+"…"} style={{maxWidth:280}} />
       </div>
       {loading?<div style={{padding:24,color:"#9ca3af"}}>Loading Marafiq records…</div>:displayedRows.length===0?<div style={{padding:24,color:"#9ca3af"}}>No records found.</div>:
-      <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{(tab==="assistance"?["Mumin","ITS","Sabil","Type","Item / Support","Hijri Year","Amount","Notes","Date"]:tab==="sectors"?["Sector","Masool","Created"]:tab==="occupations"?["Occupation","Created"]:tab==="files"?["File","Category","Type","Size","Copy status","Actions"]:["Action","Performed by","Mumin","Date"]).map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse",minWidth:650}}><thead><tr>{(tab==="assistance"?["Mumin","ITS","Sabil","Type","Item / Support","Hijri Year","Workflow Status","Amount","Notes","Date","Actions"]:tab==="sectors"?["Sector","Masool","Created"]:tab==="occupations"?["Occupation","Created"]:tab==="files"?["File","Category","Type","Size","Copy status","Actions"]:["Action","Performed by","Mumin","Date"]).map(h=><th key={h} style={{textAlign:"left",padding:10,color:"#9ca3af",borderBottom:"1px solid rgba(255,255,255,.1)"}}>{h}</th>)}</tr></thead>
       <tbody>{displayedRows.map(row=><tr key={row.id} style={{borderBottom:"1px solid rgba(255,255,255,.05)"}}>
-        {tab==="assistance"&&<><td style={{padding:10}}>{linked(row.mumin_id)?.name||row.source_full_name||"Unlinked"}</td><td>{fmt(row.its_no)}</td><td>{fmt(row.sabil_no)}</td><td>{fmt(row.assistance_type)}</td><td>{assistanceItem(row)}</td><td>{row.hijri_year?fmt(row.hijri_year)+" AH":"Not set"}</td><td>{row.amount==null?"—":Number(row.amount).toLocaleString()}</td><td>{row.notes&&row.notes!==row.assistance_item?fmt(row.notes):"—"}</td><td>{date(row.source_created_at)}</td></>}
+        {tab==="assistance"&&<><td style={{padding:10}}>{linked(row.mumin_id)?.name||row.source_full_name||"Unlinked"}</td><td>{fmt(row.its_no)}</td><td>{fmt(row.sabil_no)}</td><td>{fmt(row.assistance_type)}</td><td>{assistanceItem(row)}</td><td>{row.hijri_year?fmt(row.hijri_year)+" AH":"Not set"}</td><td><span className={"marafiq-status marafiq-status-"+String(row.workflow_status||"not-set").toLowerCase().replace(/[^a-z]+/g,"-")}>{row.workflow_status||"Not Set"}</span></td><td>{row.amount==null?"—":Number(row.amount).toLocaleString()}</td><td>{row.notes&&row.notes!==row.assistance_item?fmt(row.notes):"—"}</td><td>{date(row.source_created_at)}</td><td><button className="btn btn-ghost btn-sm no-print" onClick={()=>openWorkflowEditor(row)} disabled={!canEdit}>Update Workflow</button></td></>}
         {tab==="sectors"&&<><td style={{padding:10}}>{fmt(row.name)}</td><td>{fmt(row.masool)}</td><td>{date(row.source_created_at)}</td></>}
         {tab==="occupations"&&<><td style={{padding:10}}>{fmt(row.name)}</td><td>{date(row.source_created_at)}</td></>}
         {tab==="files"&&<><td style={{padding:10}}>{fmt(row.file_name)}</td><td>{fmt(row.category)}</td><td>{fmt(row.file_type)}</td><td>{row.file_size?Math.round(row.file_size/1024)+" KB":"—"}</td><td>{fmt(row.migration_status)}</td><td style={{whiteSpace:"nowrap"}}>{row.storage_path ? <><button className="btn btn-ghost btn-sm" onClick={()=>viewFile(row)}>View</button> <button className="btn btn-ghost btn-sm" onClick={()=>downloadFile(row)}>Download</button></> : <span style={{color:"#9ca3af"}}>No stored file</span>}</td></>}
