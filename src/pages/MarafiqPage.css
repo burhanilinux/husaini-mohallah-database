@@ -65,3 +65,16 @@
 .marafiq-activity-row span,.marafiq-activity-row time{font-size:10px;color:#9ca3af}
 .marafiq-activity-row time{white-space:nowrap}
 @media(max-width:700px){.marafiq-dashboard-grid{grid-template-columns:1fr}.marafiq-activity-row{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+.marafiq-workflow-form{border-color:rgba(201,168,76,.4);background:rgba(176,138,46,.06)}
+.marafiq-workflow-title{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;padding-bottom:4px}
+.marafiq-workflow-title strong{font-size:14px;color:#e2d9c9}
+.marafiq-workflow-title span{font-size:11px;color:#9ca3af}
+.marafiq-workflow-actions{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.marafiq-status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.14);font-size:10px;white-space:nowrap;color:#cbd5e1;background:rgba(255,255,255,.04)}
+.marafiq-status-applied{color:#e8d39a;border-color:rgba(201,168,76,.35);background:rgba(201,168,76,.08)}
+.marafiq-status-under-review{color:#93c5fd;border-color:rgba(59,130,246,.3);background:rgba(59,130,246,.08)}
+.marafiq-status-approved{color:#86efac;border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.08)}
+.marafiq-status-distributed{color:#c4b5fd;border-color:rgba(139,92,246,.3);background:rgba(139,92,246,.08)}
+.marafiq-status-completed{color:#a7f3d0;border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.08)}
