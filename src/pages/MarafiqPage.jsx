@@ -6,6 +6,7 @@ import "./MarafiqPage.css";
 import { usePhotoUrl } from "../lib/usePhotoUrl.js";
 import { getExtendedProfile } from "../lib/muminProfile.ts";
 import { printHtml } from "../lib/printFrame.js";
+import * as XLSX from "xlsx";
 
 const TABS = [
   ["overview","Overview"],["mumineen","Mumineen"],["assistance","Assistance"],["reports","Report Centre"],["sectors","Sectors"],["occupations","Occupations"],["files","Files"],["activity","Activity"],["reconciliation","Reconciliation"]
@@ -151,6 +152,77 @@ export default function MarafiqPage() {
       return true;
     });
   }
+  function downloadMarafiqReportXls() {
+    const type=reportFilters.reportType;
+    const labels={assistance_register:"Assistance Register",rmm:"RMM Assistance Report",kaffaf:"Kaffaf Assistance Report",muvasaat:"Muvasaat Assistance Report",sector_assistance:"Sector-wise Assistance Report",mumin_history:"Mumin Assistance History",hijri_summary:"Hijri Year Summary",workflow_summary:"Workflow Status Summary"};
+    const title=labels[type]||"Marafiq Report";
+    const records=getMarafiqReportRows();
+    if(type==="mumin_history"&&!reportFilters.muminId){window.alert("Select a Mumin for the individual history report.");return;}
+    if(!records.length){window.alert("No assistance records match the selected report filters.");return;}
+    const person=r=>linked(r.mumin_id);
+    const totalAmount=records.reduce((sum,r)=>sum+Number(r.amount||0),0);
+    let rows=[],headers=[];
+    const summaryCounts=items=>({
+      records:items.length,
+      totalAmount:items.reduce((sum,r)=>sum+Number(r.amount||0),0),
+      approved:items.filter(r=>["Approved","Distributed","Completed"].includes(r.workflow_status)).length,
+      distributed:items.filter(r=>["Distributed","Completed"].includes(r.workflow_status)).length,
+      completed:items.filter(r=>r.workflow_status==="Completed").length
+    });
+    if(type==="sector_assistance"||type==="hijri_summary"||type==="workflow_summary"){
+      const groups={};
+      records.forEach(r=>{
+        const key=type==="sector_assistance"?String(person(r)?.area_sector||"Not assigned").trim()||"Not assigned":type==="hijri_summary"?String(r.hijri_year||"Not recorded")+"|"+assistanceCategory(r.assistance_type):String(r.workflow_status||"Not Set");
+        (groups[key]=groups[key]||[]).push(r);
+      });
+      rows=Object.keys(groups).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(key=>{
+        const items=groups[key],stats=summaryCounts(items);
+        if(type==="sector_assistance")return {"Sector":key,"Records":stats.records,"Total Amount":stats.totalAmount,"Approved+":stats.approved,"Distributed+":stats.distributed,"Completed":stats.completed};
+        if(type==="hijri_summary"){const [year,category]=key.split("|");return {"Hijri Year":year==="Not recorded"?year:year+" AH","Category":category.toUpperCase(),"Records":stats.records,"Total Amount":stats.totalAmount,"Approved+":stats.approved,"Distributed+":stats.distributed,"Completed":stats.completed};}
+        return {"Workflow Status":key,"Records":stats.records,"Total Amount":stats.totalAmount};
+      });
+    }else{
+      rows=records.slice().sort((a,b)=>new Date(a.source_created_at||0)-new Date(b.source_created_at||0)).map(r=>({
+        "Mumin":person(r)?.name||r.source_full_name||"Unlinked",
+        "ITS No.":r.its_no||"",
+        "Sabil No.":r.sabil_no||"",
+        "Category":r.assistance_type||"",
+        "Item / Support":assistanceItem(r),
+        "Hijri Year":r.hijri_year?r.hijri_year+" AH":"Not recorded",
+        "Status":r.workflow_status||"Not Set",
+        "Applied":r.applied_date||"",
+        "Approved":r.approved_date||"",
+        "Distributed":r.distributed_date||"",
+        "Completed":r.completed_date||"",
+        "Amount":r.amount==null?"":Number(r.amount),
+        "Approval Remarks":r.approval_remarks||"",
+        "Notes":r.notes&&r.notes!==r.assistance_item?r.notes:"",
+        "Created":r.source_created_at||""
+      }));
+    }
+    if(rows.length) headers=Object.keys(rows[0]);
+    const dataRows=rows.map((row,index)=>({"#":index+1,...row}));
+    const worksheet=XLSX.utils.json_to_sheet(dataRows,{header:["#",...headers]});
+    worksheet["!cols"]=[{wch:6},...headers.map(h=>({wch:Math.min(34,Math.max(13,String(h).length+5))}))];
+    worksheet["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:dataRows.length,c:headers.length}})};
+    const info=XLSX.utils.aoa_to_sheet([
+      ["Husaini Mohallah Database · Marafiq Module"],
+      ["Report",title],
+      ["Hijri Year",reportFilters.hijriYear?reportFilters.hijriYear+" AH":"All"],
+      ["Category",reportFilters.category||"All"],
+      ["Workflow Status",reportFilters.workflowStatus||"All"],
+      ["Mumin",reportFilters.muminId?(person(records[0])?.name||"Selected Mumin"):"All"],
+      ["Source Assistance Records",records.length],
+      ["Total Amount",totalAmount],
+      ["Generated",new Date().toLocaleString()]
+    ]);
+    info["!cols"]=[{wch:28},{wch:38}];
+    const workbook=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook,worksheet,"Report");
+    XLSX.utils.book_append_sheet(workbook,info,"Report Info");
+    const safeName=title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"marafiq-report";
+    XLSX.writeFile(workbook,"marafiq-"+safeName+".xls",{bookType:"biff8"});
+  }
   function printMarafiqReport() {
     const type=reportFilters.reportType;
     const labels={assistance_register:"Assistance Register",rmm:"RMM Assistance Report",kaffaf:"Kaffaf Assistance Report",muvasaat:"Muvasaat Assistance Report",sector_assistance:"Sector-wise Assistance Report",mumin_history:"Mumin Assistance History",hijri_summary:"Hijri Year Summary",workflow_summary:"Workflow Status Summary"};
@@ -185,7 +257,7 @@ export default function MarafiqPage() {
     const filterText=[reportFilters.hijriYear?"Hijri Year: "+reportFilters.hijriYear+"H":"All Hijri Years",reportFilters.category?"Category: "+reportFilters.category.toUpperCase():"All Categories",reportFilters.workflowStatus?"Status: "+reportFilters.workflowStatus:"All Statuses",reportFilters.muminId?"Mumin: "+(person(records[0])?.name||"Selected Mumin"):"All Mumineen"].join(" · ");
     const head="<th>#</th>"+columns.map(c=>"<th>"+esc(c[0])+"</th>").join("");
     const body=rows.map((r,i)=>"<tr><td>"+(i+1)+"</td>"+columns.map(c=>"<td>"+esc(c[1](r))+"</td>").join("")+"</tr>").join("");
-    const css="@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#171717;background:#fff;font-size:10px}header{border-bottom:2px solid #b08a2e;padding-bottom:8px;margin-bottom:10px}h1{font-size:19px;margin:0 0 3px}.sub{font-size:11px;color:#555;margin:0}.meta{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #bbb;margin-bottom:10px;font-size:9px;color:#444}.stats{display:flex;gap:18px;margin:0 0 10px;padding:8px;background:#f4f0e7;border:1px solid #d5c7a3}.stats strong{font-size:12px}table{width:100%;border-collapse:collapse;font-size:9px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #aaa;padding:5px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eee}.foot{margin-top:10px;padding-top:6px;border-top:1px solid #bbb;color:#666;font-size:8px}";
+    const css="@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#171717;background:#fff;font-size:10px;line-height:1.45}header{border-bottom:2px solid #b08a2e;padding-bottom:12px;margin-bottom:16px}h1{font-size:19px;margin:0 0 5px}.sub{font-size:11px;color:#555;margin:0}.meta{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #bbb;margin-bottom:16px;font-size:9px;color:#444}.stats{display:flex;gap:24px;margin:0 0 16px;padding:12px 14px;background:#f4f0e7;border:1px solid #d5c7a3}.stats strong{font-size:12px}table{width:100%;border-collapse:collapse;font-size:9px;line-height:1.4}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #aaa;padding:8px 9px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eee}.foot{margin-top:10px;padding-top:6px;border-top:1px solid #bbb;color:#666;font-size:8px}";
     const html="<!doctype html><html><head><meta charset='utf-8'><title>"+esc(title)+"</title><style>"+css+"</style></head><body><header><h1>Husaini Mohallah Database</h1><p class='sub'>Marafiq Module · "+esc(title)+"</p></header><div class='meta'><span>"+esc(filterText)+"</span><span>Printed: "+esc(new Date().toLocaleString())+"</span></div><div class='stats'><span><strong>"+records.length+"</strong> Assistance Records</span><span><strong>"+amount(totalAmount)+"</strong> Total Amount</span><span><strong>"+rows.length+"</strong> Report Rows</span></div><table><thead><tr>"+head+"</tr></thead><tbody>"+body+"</tbody></table><footer class='foot'>Marafiq Module · "+esc(title)+" · "+records.length+" source records</footer></body></html>";
     printHtml(title,html);
   }
@@ -318,7 +390,7 @@ export default function MarafiqPage() {
         <div><span>Total Amount</span><strong>{getMarafiqReportRows().reduce((sum,r)=>sum+Number(r.amount||0),0).toLocaleString("en-IN",{maximumFractionDigits:2})}</strong></div>
         <div><span>Report Rows</span><strong>{reportFilters.reportType==="sector_assistance"?new Set(getMarafiqReportRows().map(r=>String(linked(r.mumin_id)?.area_sector||"Not assigned"))).size:reportFilters.reportType==="hijri_summary"?new Set(getMarafiqReportRows().map(r=>String(r.hijri_year||"Not recorded")+"|"+assistanceCategory(r.assistance_type))).size:reportFilters.reportType==="workflow_summary"?new Set(getMarafiqReportRows().map(r=>r.workflow_status||"Not Set")).size:getMarafiqReportRows().length}</strong></div>
       </div>
-      <div className="marafiq-report-actions"><button className="btn btn-ghost btn-sm" onClick={()=>setReportFilters({reportType:"assistance_register",hijriYear:"",category:"",workflowStatus:"",muminId:""})}>Reset Filters</button><button className="btn btn-primary" onClick={printMarafiqReport}>Generate Report / Print</button></div>
+      <div className="marafiq-report-actions"><button className="btn btn-ghost btn-sm" onClick={()=>setReportFilters({reportType:"assistance_register",hijriYear:"",category:"",workflowStatus:"",muminId:""})}>Reset Filters</button><button className="btn btn-ghost" onClick={downloadMarafiqReportXls}>Download .xls</button><button className="btn btn-primary" onClick={printMarafiqReport}>Generate Report / Print</button></div>
       <p className="marafiq-report-note">Reports use the currently loaded Marafiq records. Financial totals include only amounts entered in Assistance records; blank amounts count as zero.</p>
     </section>}
     {tab==="overview"&&<div className="marafiq-dashboard">
