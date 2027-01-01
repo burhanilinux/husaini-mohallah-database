@@ -78,3 +78,20 @@
 .marafiq-status-approved{color:#86efac;border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.08)}
 .marafiq-status-distributed{color:#c4b5fd;border-color:rgba(139,92,246,.3);background:rgba(139,92,246,.08)}
 .marafiq-status-completed{color:#a7f3d0;border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.08)}
+
+
+.marafiq-report-centre{padding:20px;margin:14px 0 20px}
+.marafiq-report-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.marafiq-report-heading h3{margin:0 0 5px;color:#e2d9c9;font-size:18px}
+.marafiq-report-heading p{margin:0;color:#9ca3af;font-size:12px}
+.marafiq-report-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px;align-items:end}
+.marafiq-report-filters label{display:flex;flex-direction:column;gap:6px;color:#aeb4bf;font-size:11px}
+.marafiq-report-filters select{width:100%;min-width:0}
+.marafiq-report-mumin{grid-column:span 2}
+.marafiq-report-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:18px 0}
+.marafiq-report-summary>div{padding:13px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:5px}
+.marafiq-report-summary span{font-size:11px;color:#9ca3af}
+.marafiq-report-summary strong{font-size:20px;color:#e2d9c9;overflow-wrap:anywhere}
+.marafiq-report-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.marafiq-report-note{font-size:11px;color:#8d96a4;margin:12px 0 0;line-height:1.5}
+@media(max-width:600px){.marafiq-report-centre{padding:14px}.marafiq-report-mumin{grid-column:span 1}.marafiq-report-actions button{flex:1}}
