@@ -26,6 +26,7 @@ async function flush() {
   var batch = queue;
   queue = new Map();
   var paths = Array.from(batch.keys());
+  /** @type {Record<string, string>} */
   var signed = {};
   try {
     var res = await fetch(SUPABASE_URL + "/storage/v1/object/sign/" + BUCKET, {
