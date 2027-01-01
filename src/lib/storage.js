@@ -17,6 +17,7 @@ try { var saved = JSON.parse(localStorage.getItem(STORAGE_CACHE_KEY) || "{}"); O
 function persistCache() { try { var saved = {}; cache.forEach(function (v, p) { if (v.exp > Date.now()) saved[p] = v; }); localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(saved)); } catch (_e) {} }
 /** @type {Map<string, Array<(url: string | null) => void>>} */
 var queue = new Map();   // path -> [resolve, ...]
+/** @type {ReturnType<typeof setTimeout> | null} */
 var timer = null;
 
 /** @returns {Promise<void>} */
