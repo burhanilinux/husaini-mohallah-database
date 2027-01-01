@@ -368,7 +368,7 @@ export default function MarafiqPage() {
     </div>
     {error&&<div className="err-banner" role="alert">{error}</div>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:12,marginBottom:20}}>
-      {[["Mumin links",marafiqMuminIds.length],["Assistance",total("assistance")],["Sectors",total("sectors")],["Occupations",total("occupations")],["Files",total("files")],["Activity",total("activity")]].map(([label,value])=><div className="card" key={label} style={{padding:16}}><div style={{fontSize:11,color:"#8b929e"}}>{label}</div><div style={{fontSize:25,fontWeight:700,color:"#e2d9c9",marginTop:5}}>{loading?"…":value}</div></div>)}
+      {[["Mumin links",marafiqMuminIds.length],["Assistance",total("assistance")],["Sectors",total("sectors")],["Occupations",total("occupations")],["Files",total("files")]].map(([label,value])=><div className="card" key={label} style={{padding:16}}><div style={{fontSize:11,color:"#8b929e"}}>{label}</div><div style={{fontSize:25,fontWeight:700,color:"#e2d9c9",marginTop:5}}>{loading?"…":value}</div></div>)}
     </div>
     <div className="card" style={{padding:12,marginBottom:16,display:"flex",gap:8,flexWrap:"wrap"}}>
       {TABS.map(([id,label])=><button key={id} className={"btn btn-sm "+(tab===id?"btn-primary":"btn-ghost")} onClick={()=>{setTab(id);setSearch("");}}>{label}</button>)}
@@ -392,7 +392,7 @@ export default function MarafiqPage() {
     </section>}
     {tab==="overview"&&<div className="marafiq-dashboard">
       <div className="marafiq-dashboard-heading">
-        <div><h3>Marafiq Dashboard</h3><p>Live summary of linked Mumineen, assistance, sectors and recent activity.</p></div>
+        <div><h3>Marafiq Dashboard</h3><p>Live summary of linked Mumineen, assistance, sectors and files.</p></div>
         <span className="marafiq-year-chip">Hijri Year · 1448H</span>
       </div>
       <div className="marafiq-dashboard-stats">
@@ -412,10 +412,6 @@ export default function MarafiqPage() {
           {(()=>{const counts=muminRows.reduce((acc,m)=>{const key=String(m.area_sector||"Not assigned").trim()||"Not assigned";acc[key]=(acc[key]||0)+1;return acc;},{});const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));return entries.length?entries.map(([name,count])=><div className="marafiq-sector-row" key={name}><span>{name}</span><strong>{count}</strong></div>):<p className="marafiq-empty">No linked Mumineen yet.</p>;})()}
         </section>
       </div>
-      <section className="marafiq-dashboard-panel marafiq-recent-panel">
-        <div className="marafiq-panel-heading"><h4>Recent Activity</h4><span>{Math.min(8,total("activity"))} latest entries</span></div>
-        {(data.activity||[]).slice().sort((a,b)=>new Date(b.source_created_at||0)-new Date(a.source_created_at||0)).slice(0,8).length? (data.activity||[]).slice().sort((a,b)=>new Date(b.source_created_at||0)-new Date(a.source_created_at||0)).slice(0,8).map(item=><div className="marafiq-activity-row" key={item.id}><div><strong>{fmt(item.action)}</strong><span>{linked(item.mumin_id)?.name||"Marafiq record"}{item.performed_by?" · "+item.performed_by:""}</span></div><time>{date(item.source_created_at)}</time></div>):<p className="marafiq-empty">No activity has been recorded yet.</p>}
-      </section>
     </div>}
     {selectedMumin&&tab==="mumineen"&&<div className="card marafiq-profile-print-area" style={{padding:20,marginTop:16}}>
       <div className="marafiq-print-heading"><h2>Mumin Profile — {selectedMumin.name}</h2><p>Husaini Mohallah · Printed {new Date().toLocaleString()}</p></div>
