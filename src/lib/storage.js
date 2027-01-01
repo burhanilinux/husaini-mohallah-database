@@ -14,7 +14,7 @@ var STORAGE_CACHE_KEY = "hm_photo_url_cache";
 var cache = new Map();   // path -> { url, exp }
 try { var saved = JSON.parse(localStorage.getItem(STORAGE_CACHE_KEY) || "{}"); Object.keys(saved).forEach(function (p) { if (saved[p] && saved[p].url && saved[p].exp > Date.now()) cache.set(p, saved[p]); }); } catch (_e) {}
 /** @returns {void} */
-function persistCache() { try { var saved = {}; cache.forEach(function (v, p) { if (v.exp > Date.now()) saved[p] = v; }); localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(saved)); } catch (_e) {} }
+function persistCache() { try { /** @type {Record<string, { url: string, exp: number }>} */ var saved = {}; cache.forEach(function (v, p) { if (v.exp > Date.now()) saved[p] = v; }); localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(saved)); } catch (_e) {} }
 /** @type {Map<string, Array<(url: string | null) => void>>} */
 var queue = new Map();   // path -> [resolve, ...]
 /** @type {ReturnType<typeof setTimeout> | null} */
