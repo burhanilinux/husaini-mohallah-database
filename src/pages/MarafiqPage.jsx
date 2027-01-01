@@ -369,9 +369,12 @@ export default function MarafiqPage() {
           ["Ashara Mubaraka",selectedExtendedProfile?.asharaMubaraka],["Housing",selectedExtendedProfile?.housing],["Type of House",selectedExtendedProfile?.typeOfHouse],["School / Institute",selectedMumin.school_institute]
         ].map(([label,value])=><div key={label} style={{padding:"9px 11px",background:"rgba(255,255,255,.035)",borderRadius:8}}><div style={{fontSize:11,color:"#9ca3af",marginBottom:4}}>{label}</div><div style={{fontSize:13,color:"#e5e7eb",overflowWrap:"anywhere"}}>{fmt(value)}</div></div>)}
       </div>
+      <h4 style={{color:"#e2d9c9",marginTop:22}}>Hijri Year History</h4>
+      {Object.keys(selectedHijriHistory).length===0?<div style={{color:"#9ca3af",fontSize:13}}>No Hijri-year history recorded for this Mumin.</div>:
+        <div className="marafiq-profile-history-grid">{Object.values(selectedHijriHistory).sort((a,b)=>b.year.localeCompare(a.year,undefined,{numeric:true})).map(item=><div key={item.year+"-"+item.category}><span>{item.year} · {item.category}</span><strong>{item.count} record{item.count===1?"":"s"}</strong><small>Total amount: {item.amount.toLocaleString("en-IN",{maximumFractionDigits:2})}</small></div>)}</div>}
       <h4 style={{color:"#e2d9c9",marginTop:22}}>Marafiq Assistance History ({selectedAssistance.length})</h4>
       {selectedAssistance.length===0?<div style={{color:"#9ca3af",fontSize:13}}>No assistance records for this Mumin.</div>:
-        <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse"}}><thead><tr>{["Type","Item / Support","Year","Amount","Notes","Date"].map(h=><th key={h} style={{textAlign:"left",padding:9,color:"#9ca3af"}}>{h}</th>)}</tr></thead><tbody>{selectedAssistance.map(record=><tr key={record.id}><td style={{padding:9}}>{fmt(record.assistance_type)}</td><td>{assistanceItem(record)}</td><td>{fmt(record.year)}</td><td>{record.amount==null?"—":Number(record.amount).toLocaleString()}</td><td>{record.notes&&record.notes!==record.assistance_item?fmt(record.notes):"—"}</td><td>{date(record.source_created_at)}</td></tr>)}</tbody></table></div>}
+        <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:12,borderCollapse:"collapse"}}><thead><tr>{["Type","Item / Support","Hijri Year","Status","Amount","Notes","Date"].map(h=><th key={h} style={{textAlign:"left",padding:9,color:"#9ca3af"}}>{h}</th>)}</tr></thead><tbody>{selectedAssistance.map(record=><tr key={record.id}><td style={{padding:9}}>{fmt(record.assistance_type)}</td><td>{assistanceItem(record)}</td><td>{record.hijri_year?record.hijri_year+" AH":"Not recorded"}</td><td><span className={"marafiq-status marafiq-status-"+String(record.workflow_status||"not-set").toLowerCase().replace(/[^a-z]+/g,"-")}>{fmt(record.workflow_status||"Not Set")}</span></td><td>{record.amount==null?"—":Number(record.amount).toLocaleString()}</td><td>{record.notes&&record.notes!==record.assistance_item?fmt(record.notes):"—"}</td><td>{date(record.source_created_at)}</td></tr>)}</tbody></table></div>}
       <h4 style={{color:"#e2d9c9",marginTop:22}}>Attached Files ({selectedFiles.length})</h4>
       {selectedFiles.length===0?<div style={{color:"#9ca3af",fontSize:13}}>No files attached to this Mumin.</div>:
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
@@ -380,6 +383,9 @@ export default function MarafiqPage() {
             <div style={{display:"flex",gap:6,flexShrink:0}}><button className="btn btn-ghost btn-sm" onClick={()=>viewFile(file)}>View</button><button className="btn btn-ghost btn-sm" onClick={()=>downloadFile(file)}>↓</button></div>
           </div>)}
         </div>}
+      <h4 style={{color:"#e2d9c9",marginTop:22}}>Activity Timeline ({selectedMuminActivity.length})</h4>
+      {selectedMuminActivity.length===0?<div style={{color:"#9ca3af",fontSize:13}}>No activity entries are linked to this Mumin.</div>:
+        <div className="marafiq-profile-timeline">{selectedMuminActivity.map(item=><div key={item.id}><div><strong>{fmt(item.action)}</strong><time>{date(item.source_created_at)}</time></div><p>{typeof item.details==="string"?item.details:JSON.stringify(item.details||{})}</p>{item.performed_by&&<small>By {item.performed_by}</small>}</div>)}</div>}
       <div style={{marginTop:12,fontSize:11,color:"#9ca3af"}}>Profile information is read-only and sourced from Husaini Mumin Data. Attached files are opened securely from the private Marafiq storage bucket.</div>
     </div>}
     {tab==="mumineen"&&<div className="card marafiq-list-print-area" style={{padding:16}}>
