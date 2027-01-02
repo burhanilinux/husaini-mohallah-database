@@ -1,24 +1,23 @@
 import { useState, useRef, useEffect } from "react";
 import { Spinner } from "../components/Shared.jsx";
 import { MUMIN_COLS } from "../lib/constants.js";
-import { downloadBlob, toCSV, toXLS, parseCSV } from "../lib/utils.js";
+import { downloadBlob, toCSV, toXLS } from "../lib/utils.js";
 import { parseMuminExcel, getRecentImports, SOURCE_COLUMNS } from "../lib/excelMuminSync.js";
-import { safeSyncMuminExcel } from "../lib/safeMuminImport.js";
-import { analyzeMuminExcel, checkColumnDrift } from "../lib/excelMuminPreview.js";
+import { safeSyncMuminExcel, previewMuminImport } from "../lib/safeMuminImport.js";
 import { useAppContext } from "../context/AppContext.jsx";
-import { sbGet } from "../lib/supabase.js";
 
-export function IEModal({ onClose, muminData, onImportMumin, importing }) {
+export function IEModal({ onClose, muminData }) {
   var ctx = useAppContext();
   const [tab, setTab] = useState("export");
   const [preview, setPreview] = useState(null);
   const [analysis, setAnalysis] = useState(null);
-  const [drift, setDrift] = useState(null);
+  const [progress, setProgress] = useState("");
   const [parsedRows, setParsedRows] = useState([]);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState(null);
   const [detailTab, setDetailTab] = useState("updated");
   const [recentImports, setRecentImports] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const ref = useRef();
 
@@ -28,105 +27,74 @@ export function IEModal({ onClose, muminData, onImportMumin, importing }) {
     getRecentImports(5).then(function (rows) { setRecentImports(rows || []); }).finally(function () { setLoadingHistory(false); });
   }, [tab]);
 
+  function sectorNames() {
+    return (ctx.sectorsData || []).map(function (s) { return s.name; });
+  }
+
   async function handleFile(file) {
     setSyncError(null);
     setAnalysis(null);
-    setDrift(null);
+    setPreview(null);
+    setParsedRows([]);
     try {
-      var name = file.name.toLowerCase();
-      var rows;
-      if (name.endsWith(".xlsx") || name.endsWith(".xls") || name.endsWith(".xlsm")) {
-        rows = await parseMuminExcel(file);
-      } else {
-        var reader = new FileReader();
-        rows = await new Promise(function (resolve, reject) {
-          reader.onload = function (e) {
-            try {
-              resolve(name.endsWith(".json") ? JSON.parse(e.target.result) : parseCSV(e.target.result));
-            } catch (err) { reject(err); }
-          };
-          reader.onerror = reject;
-          reader.readAsText(file);
-        });
-      }
-      if (!Array.isArray(rows) || !rows.length) throw new Error("No data rows found in the selected file.");
-      setParsedRows(rows);
-      var hasJamaatColumns = ["ITS_ID", "Full_Name", "Family_ID", "Sector", "Sub_Sector"].every(function (c) {
-        return Object.prototype.hasOwnProperty.call(rows[0], c);
-      });
+      if (!file.name.toLowerCase().endsWith(".xls")) throw new Error("Choose the .xls file downloaded from the Jamaat site.");
+      var rows = await parseMuminExcel(file);
+      var nextAnalysis = await previewMuminImport(rows, sectorNames());
       var families = {}, sectors = {}, subs = {};
       rows.forEach(function (r) {
         if (r.Family_ID) families[String(r.Family_ID)] = true;
         if (r.Sector) sectors[String(r.Sector).trim()] = true;
         if (r.Sector && r.Sub_Sector) subs[String(r.Sector).trim() + "\u0000" + String(r.Sub_Sector).trim()] = true;
       });
-      var nextAnalysis = null;
-      var nextDrift = null;
-      if (hasJamaatColumns) {
-        var existingSectorNames = (ctx.sectorsData || []).map(function (s) { return s.name; });
-        var deletedRows = await sbGet("mumin_data", "deleted_at=not.is.null&select=id,its_id,its_number,name,dob,age,gender,phone,email,address,area_sector,family_id,spouse_its_id,status,deleted_at");
-        nextAnalysis = analyzeMuminExcel(rows, (muminData || []).concat(deletedRows || []), existingSectorNames);
-        nextDrift = checkColumnDrift(rows);
-      }
+      setParsedRows(rows);
       setAnalysis(nextAnalysis);
-      setDrift(nextDrift);
       setPreview({
         name: file.name,
         count: rows.length,
-        columns: Object.keys(rows[0]).length,
-        jamaat: hasJamaatColumns,
         families: Object.keys(families).length,
-        sectors: Object.keys(sectors).filter(Boolean).length,
+        sectors: Object.keys(sectors).length,
         subSectors: Object.keys(subs).length,
       });
     } catch (err) {
-      setParsedRows([]);
-      setAnalysis(null);
-      setDrift(null);
-      setPreview({ error: "Could not parse file: " + (err.message || "Unknown error") });
+      setPreview({ error: err.message || "Could not read the file." });
     }
   }
 
   async function startImport() {
-    if (!parsedRows.length) return;
+    if (!parsedRows.length || !analysis || analysis.blocking) return;
     setSyncError(null);
-    if (preview && preview.jamaat) {
-      if (analysis && analysis.blocking) {
-        setSyncError("Import is blocked until the Invalid and duplicate-ITS conflicts are resolved.");
-        return;
+    setSyncing(true);
+    try {
+      var outcome = await safeSyncMuminExcel(parsedRows, {
+        fileName: preview.name,
+        importedBy: ctx.getUserEmail ? ctx.getUserEmail() : "Unknown",
+        existingSectorNames: sectorNames(),
+        progress: function (p) { setProgress(p.stage); },
+      });
+      await ctx.loadAll();
+      var orgError = outcome && outcome.syncResult && outcome.syncResult.organisationSyncError;
+      if (orgError) {
+        setSyncError("Mumin data synchronized, but organisation linking failed: " + orgError);
+      } else {
+        if (ctx.showToast) ctx.showToast("Excel synchronization completed: " + parsedRows.length + " records");
+        onClose();
       }
-      setSyncing(true);
-      try {
-        var outcome = await safeSyncMuminExcel(parsedRows, muminData, {
-          fileName: preview.name,
-          importedBy: ctx.getUserEmail ? ctx.getUserEmail() : "Unknown",
-          existingSectorNames: (ctx.sectorsData || []).map(function (s) { return s.name; }),
-        });
-        await ctx.loadAll();
-        setSyncing(false);
-        if (outcome && outcome.syncResult && outcome.syncResult.organisationSyncError) {
-          setSyncError("Mumin data synchronized, but organisation linking failed: " + outcome.syncResult.organisationSyncError);
-        } else {
-          if (ctx.showToast) ctx.showToast("Excel synchronization completed: " + parsedRows.length + " records");
-          onClose();
-        }
-      } catch (e) {
-        setSyncError(e.message || "Import failed");
-        setSyncing(false);
-      }
-      return;
+    } catch (e) {
+      setSyncError((e.message || "Import failed") + " Some records may already have been saved. Run the same file again.");
     }
-    onImportMumin(parsedRows);
+    setSyncing(false);
   }
+
+  function close() { if (!syncing) onClose(); }
 
   function detailRows() {
     return analysis && analysis.details ? analysis.details[detailTab] || [] : [];
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" onClick={close}>
       <div className="ie-modal" onClick={function (e) { e.stopPropagation(); }}>
-        <div className="modal-hdr"><div className="modal-title">Import / Export</div><button className="modal-close" onClick={onClose}>×</button></div>
+        <div className="modal-hdr"><div className="modal-title">Import / Export</div><button className="modal-close" onClick={close} disabled={syncing}>×</button></div>
         <div className="ie-tabs">
           <button className={"ie-tab" + (tab === "export" ? " active" : "")} onClick={function () { setTab("export"); }}>⬇ Export</button>
           <button className={"ie-tab" + (tab === "import" ? " active" : "")} onClick={function () { setTab("import"); }}>⬆ Import</button>
@@ -168,24 +136,13 @@ export function IEModal({ onClose, muminData, onImportMumin, importing }) {
               </div>
             )}
 
-            <input ref={ref} type="file" accept=".csv,.json,.xls,.xlsx,.xlsm" style={{ display: "none" }} onChange={function (e) { if (e.target.files[0]) handleFile(e.target.files[0]); }} />
-            <div className="drop-zone" onClick={function () { ref.current.click(); }}><div style={{ fontSize: 28, marginBottom: 8, opacity: 0.5 }}>📂</div><div style={{ fontSize: 13, color: "#9ca3af" }}>Click to choose file</div><div style={{ fontSize: 11, color: "#4b5563", marginTop: 4 }}>CSV, JSON, XLS, XLSX supported</div></div>
+            <input ref={ref} type="file" accept=".xls" style={{ display: "none" }} onChange={function (e) { var file = e.target.files[0]; e.target.value = ""; if (file && !syncing) handleFile(file); }} />
+            <div className="drop-zone" onClick={function () { ref.current.click(); }}><div style={{ fontSize: 28, marginBottom: 8, opacity: 0.5 }}>📂</div><div style={{ fontSize: 13, color: "#9ca3af" }}>Click to choose file</div><div style={{ fontSize: 11, color: "#4b5563", marginTop: 4 }}>Only the Jamaat .xls export</div></div>
 
             {preview && !preview.error && <div className="imp-preview">
-              <strong>{preview.name}</strong> — <strong>{preview.count} rows</strong>, <strong>{preview.columns} columns</strong> ready.
-              {preview.jamaat && <div style={{ marginTop: 6, fontSize: 11 }}>Families: {preview.families} · Sectors: {preview.sectors} · Sub-sectors: {preview.subSectors} · ITS_ID detected ✓</div>}
+              <strong>{preview.name}</strong> — <strong>{preview.count} rows</strong>, all required columns found.
+              <div style={{ marginTop: 6, fontSize: 11 }}>Families: {preview.families} · Sectors: {preview.sectors} · Sub-sectors: {preview.subSectors}</div>
             </div>}
-
-            {drift && !drift.ok && (
-              <div style={{ marginTop: 10, padding: 10, border: "1px solid #7f1d1d", color: "#fca5a5", borderRadius: 6, fontSize: 11 }}>
-                ⚠ This workbook is missing {drift.missing.length} column{drift.missing.length !== 1 ? "s" : ""} the sync reads from: <span style={{ fontFamily: "monospace" }}>{drift.missing.join(", ")}</span>. Those fields will be blank for every synced record — check whether the export template changed.
-              </div>
-            )}
-            {drift && drift.ok && drift.extra.length > 0 && (
-              <div style={{ marginTop: 10, padding: 10, border: "1px solid #1f2937", color: "#9ca3af", borderRadius: 6, fontSize: 11 }}>
-                ℹ {drift.extra.length} extra column{drift.extra.length !== 1 ? "s" : ""} in this workbook aren't used by the sync and will be ignored: <span style={{ fontFamily: "monospace" }}>{drift.extra.join(", ")}</span>.
-              </div>
-            )}
 
             {analysis && <div style={{ marginTop: 14 }}>
               <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8 }}>Synchronization Preview</div>
@@ -206,7 +163,7 @@ export function IEModal({ onClose, muminData, onImportMumin, importing }) {
               )}
               {analysis.selfHeadedFM && analysis.selfHeadedFM.length > 0 && (
                 <div style={{ marginTop: 10, padding: 10, border: "1px solid #3f3f1f", color: "#e5e5a3", borderRadius: 6, fontSize: 11 }}>
-                  ℹ {analysis.selfHeadedFM.length} row{analysis.selfHeadedFM.length !== 1 ? "s are" : " is"} marked "FM" with no HOF_ID, defaulting to a self-headed family. This syncs fine — worth relabeling as "HOF" upstream if that's not intended: {analysis.selfHeadedFM.slice(0, 8).map(function (x) { return x.name + " (" + x.its + ")"; }).join(", ")}{analysis.selfHeadedFM.length > 8 ? "…" : ""}
+                  ℹ {analysis.selfHeadedFM.length} row{analysis.selfHeadedFM.length !== 1 ? "s are" : " is"} marked "FM" with no HOF_ID, so their family gets no head from these rows. Relabel as "HOF" on the site if they head it: {analysis.selfHeadedFM.slice(0, 8).map(function (x) { return x.name + " (" + x.its + ")"; }).join(", ")}{analysis.selfHeadedFM.length > 8 ? "…" : ""}
                 </div>
               )}
 
@@ -219,8 +176,8 @@ export function IEModal({ onClose, muminData, onImportMumin, importing }) {
             {preview && preview.error && <div className="imp-preview" style={{ color: "#f87171" }}>⚠ {preview.error}</div>}
             {syncError && <div className="imp-preview" style={{ color: "#f87171", marginTop: 8 }}>⚠ {syncError}</div>}
             {parsedRows.length > 0 && <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end" }}>
-              <button className="btn btn-primary" disabled={importing || syncing || (preview && preview.jamaat && analysis && analysis.blocking)} onClick={startImport}>
-                {syncing ? <span><Spinner /> Synchronizing…</span> : importing ? <span><Spinner /> Importing…</span> : (preview && preview.jamaat ? "Synchronize " + parsedRows.length + " records ☁" : "Import " + parsedRows.length + " rows ☁")}
+              <button className="btn btn-primary" disabled={syncing || !analysis || analysis.blocking} onClick={startImport}>
+                {syncing ? <span><Spinner /> {progress || "Synchronizing"}…</span> : "Synchronize " + parsedRows.length + " records ☁"}
               </button>
             </div>}
           </div>}

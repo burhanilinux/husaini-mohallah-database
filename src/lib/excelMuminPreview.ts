@@ -1,4 +1,5 @@
 import { SOURCE_COLUMNS } from "./excelMuminSync.js";
+import { buildMuminPayload } from "./excelMuminPayload";
 import type {
   ExcelMuminRow,
   MuminExcelAnalysis,
@@ -58,10 +59,27 @@ export function checkColumnDrift(rows: readonly ExcelMuminRow[] | null | undefin
   };
 }
 
+// Every dedicated column the sync overwrites, so the preview matches the write.
+const COMPARED: [string, string][] = [
+  ["name", "Name"], ["age", "Age"], ["dob", "DOB"], ["gender", "Gender"], ["phone", "Mobile"],
+  ["email", "Email"], ["address", "Address"], ["area_sector", "Sector"], ["status", "Status"],
+  ["family_id", "Family"], ["ashara_mubaraka", "Ashara"], ["occupation", "Occupation"],
+  ["sub_occupation", "Sub-occupation"], ["qualification", "Qualification"], ["languages", "Languages"],
+  ["hunars", "Hunars"], ["marital_status", "Marital status"], ["blood_group", "Blood group"],
+  ["misaq", "Misaq"], ["city", "City"], ["vatan", "Vatan"], ["nationality", "Nationality"],
+  ["whatsapp_no", "WhatsApp"], ["housing", "Housing"], ["type_of_house", "Type of house"],
+  ["data_verification_status", "Data verification"], ["photo_verification_status", "Photo verification"],
+  ["quran_sanad", "Quran Sanad"], ["qadambosi_sharaf", "Qadambosi"],
+  ["raudat_tahera_ziyarat", "Raudat Tahera"], ["karbala_ziyarat", "Karbala"],
+  ["warakatul_tarkhis", "Warakatul Tarkhis"], ["last_scanned_event", "Last event"],
+  ["last_scanned_place", "Last place"],
+];
+
 export function analyzeMuminExcel(
   rows: readonly ExcelMuminRow[] | null | undefined,
   existingRows: readonly MuminExcelExistingRecord[] | null | undefined,
   existingSectorNames: readonly unknown[] | null | undefined,
+  subSectorNameById: Record<string, string> = {},
 ): MuminExcelAnalysis {
   const source = Array.isArray(rows) ? rows : [];
   const existing = Array.isArray(existingRows) ? existingRows : [];
@@ -117,6 +135,11 @@ export function analyzeMuminExcel(
       });
       return;
     }
+    if (!name) {
+      counts.invalid++;
+      details.invalid.push({ row, its, name, reason: "Full_Name is blank" });
+      return;
+    }
     seen[its] = seen[its] || [];
     seen[its].push(row);
 
@@ -157,26 +180,18 @@ export function analyzeMuminExcel(
     }
 
     const changes: string[] = [];
-    function diff(label: string, incoming: unknown, stored: unknown) {
-      if (clean(incoming) !== clean(stored)) changes.push(label);
-    }
-    function diffRel(label: string, incoming: unknown, stored: unknown) {
-      if (relId(incoming) !== relId(stored)) changes.push(label);
-    }
-    diff("Name", rowData.Full_Name, current.name);
-    diff("Age", rowData.Age, current.age);
-    diff("Gender", rowData.Gender || "Male", current.gender || "Male");
-    diff("Mobile", rowData.Mobile, current.phone);
-    diff("Email", rowData.Email, current.email);
-    diff("Address", rowData.Address, current.address);
-    diff("Sector", rowData.Sector, current.area_sector);
-    diffRel("Family", rowData.Family_ID, current.family_id);
-    diffRel("Spouse", rowData.Spouse_ITS_ID, current.spouse_its_id);
-    diff(
-      "Status",
-      text(rowData.Inactive_Status) ? "Inactive" : "Active",
-      current.status,
-    );
+    const stored = current as unknown as Record<string, unknown>;
+    const next = buildMuminPayload(rowData, {}, {});
+    COMPARED.forEach(([key, label]) => {
+      // A blank DOB in the export keeps the stored one.
+      if (key === "dob" && !next.dob) return;
+      const before = key === "dob" ? text(stored.dob).slice(0, 10) : clean(stored[key]);
+      if (clean(next[key]) !== before) changes.push(label);
+    });
+    const sub = sector ? text(rowData.Sub_Sector) : "";
+    if (sub !== text(subSectorNameById[text(stored.sub_sector_id)])) changes.push("Sub-sector");
+    const spouse = intOrNull(rowData.Spouse_ITS_ID);
+    if (relId(spouse === its ? null : spouse) !== relId(current.spouse_its_id)) changes.push("Spouse");
     if (current.deleted_at) changes.push("Restore from Trash");
 
     if (changes.length) {

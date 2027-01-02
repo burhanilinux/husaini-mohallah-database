@@ -19,27 +19,35 @@ export type {
   SafeMuminImportResult,
 } from "../types/import";
 
-// The UI preview is helpful, but correctness must not depend on the UI state.
-// Re-run the blocking checks immediately before any database writes.
+const COMPARE_COLUMNS =
+  "id,its_id,its_number,name,dob,age,gender,phone,email,address,area_sector,sub_sector_id,family_id," +
+  "spouse_its_id,status,deleted_at,ashara_mubaraka,occupation,sub_occupation,qualification,languages," +
+  "hunars,marital_status,blood_group,misaq,city,vatan,nationality,whatsapp_no,housing,type_of_house," +
+  "data_verification_status,photo_verification_status,quran_sanad,qadambosi_sharaf," +
+  "raudat_tahera_ziyarat,karbala_ziyarat,warakatul_tarkhis,last_scanned_event,last_scanned_place";
+
+// Compares the workbook with fresh database rows, including trashed ones.
+export async function previewMuminImport(
+  rows: readonly ExcelMuminRow[],
+  existingSectorNames: readonly unknown[],
+) {
+  const [existing, subSectors] = await Promise.all([
+    sbGet("mumin_data", "select=" + COMPARE_COLUMNS + "&order=id.asc"),
+    sbGet("sub_sectors", "select=id,name&order=id.asc"),
+  ]);
+  const names: Record<string, string> = {};
+  ((subSectors || []) as { id: unknown; name: string }[]).forEach((s) => { names[String(s.id)] = s.name; });
+  return analyzeMuminExcel(rows, (existing || []) as MuminExcelExistingRecord[], existingSectorNames, names);
+}
+
+// Correctness must not depend on the UI state, so the checks run again before any write.
 export async function safeSyncMuminExcel(
   rows: readonly ExcelMuminRow[] | null | undefined,
-  existingRows: readonly MuminExcelExistingRecord[] | null | undefined,
   options?: SafeMuminImportOptions | null,
 ): Promise<SafeMuminImportResult> {
   const source = Array.isArray(rows) ? rows : [];
-  const existing = Array.isArray(existingRows) ? existingRows : [];
   const opts = options || {};
-  // Include soft-deleted identities in validation so an Excel row restores
-  // the existing unique ITS record instead of being treated as a new person.
-  const deletedRows = await sbGet(
-    "mumin_data",
-    "deleted_at=not.is.null&select=id,its_id,its_number,name,dob,age,gender,phone,email,address,area_sector,family_id,spouse_its_id,status,deleted_at",
-  );
-  const analysis = analyzeMuminExcel(
-    source,
-    existing.concat(deletedRows || []),
-    opts.existingSectorNames || [],
-  );
+  const analysis = await previewMuminImport(source, opts.existingSectorNames || []);
 
   const blockingMessage = buildMuminImportBlockingMessage(analysis);
   if (blockingMessage) throw new Error(blockingMessage);
